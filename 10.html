@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第10章 静态时序分析(STA)</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第10章 静态时序分析(STA)</h2>
+        <h1>第10章 静态时序分析(STA)</h1>
 
         <p>大家好，我是你们的讲师。上一章我们学习了逻辑综合——RTL代码被转换成了门级网表。但综合出来的电路能跑到多快？会不会在某些条件下失效？这些问题单靠综合工具是无法回答的。这时就需要<strong>静态时序分析（Static Timing Analysis, STA）</strong>登场了。</p>
 
         <p>在芯片设计的所有环节中，STA可能最让初学者感到"头大"。它的数学看起来很简单——无非是加法减法、max/min运算——但它的复杂性在于：你需要处理成千上万条路径、几十个工艺角、以及大量相互交织的约束条件。我见过很多设计师，RTL写得很好，但一看到PrimeTime的timing report就头皮发麻。这一章的目的，就是帮大家彻底搞懂STA——从基本概念到实战中常见的"坑"，一次性讲清楚。</p>
 
-        <h3>10.1 时序弧与路径</h3>
+        <h2>10.1 时序弧与路径</h2>
 
         <p>STA的基本单位是<strong>时序弧（Timing Arc）</strong>。时序弧分为两类：</p>
         <ul>
@@ -64,21 +75,76 @@
 
         <p>业界最常用的STA工具是Synopsys <strong>PrimeTime</strong>（PT）。它的基本使用流程是：读入门级网表、读入SDC约束、读入寄生参数（SPEF）、设置工艺角、运行分析。PT是目前签核（signoff）级别的标准工具——在流片之前，所有时序报告必须由PT产生并确认。</p>
 
-        <h3>10.2 Setup/Hold分析</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-path-title fig-path-desc" viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-path-title">从发射触发器到捕获触发器的时序路径</title>
+                <desc id="fig-path-desc">时钟同时到达发射触发器与捕获触发器；数据经触发器延迟 Tcq、组合逻辑 Tcomb 到达捕获触发器，并需在其建立时间 Tsetup 之前稳定。</desc>
+                <rect width="760" height="260" fill="#f8fbf9"/>
+                <rect x="60" y="80" width="100" height="80" rx="10" fill="#d6f1eb" stroke="#147f80"/>
+                <text x="110" y="126" text-anchor="middle" font-size="14">发射 FF</text>
+                <rect x="300" y="95" width="160" height="50" rx="25" fill="#ffecd9" stroke="#d06d4d"/>
+                <text x="380" y="126" text-anchor="middle" font-size="14">组合逻辑 Tcomb</text>
+                <rect x="600" y="80" width="100" height="80" rx="10" fill="#ebe5ff" stroke="#7461ba"/>
+                <text x="650" y="126" text-anchor="middle" font-size="14">捕获 FF</text>
+                <line x1="160" y1="120" x2="300" y2="120" stroke="#334155" stroke-width="3"/>
+                <line x1="460" y1="120" x2="600" y2="120" stroke="#334155" stroke-width="3"/>
+                <text x="230" y="110" text-anchor="middle" font-size="13" fill="#d06d4d">Tcq</text>
+                <text x="530" y="110" text-anchor="middle" font-size="13" fill="#7461ba">Tsetup</text>
+                <line x1="40" y1="205" x2="720" y2="205" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="110" y1="160" x2="110" y2="205" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="650" y1="160" x2="650" y2="205" stroke="#94a3b8" stroke-width="2"/>
+                <text x="380" y="228" text-anchor="middle" font-size="13" fill="#475569">时钟（图中为理想情况：同一时刻到达两触发器；实际存在 skew）</text>
+            </svg>
+            <figcaption>一条时序路径从发射触发器的时钟引脚开始，经其输出（Tcq）、组合逻辑（Tcomb），到捕获触发器的数据引脚（Tsetup）结束。把所有时序弧的延迟相加，就是下方 setup 不等式的左侧项。</figcaption>
+        </figure>
+
+        <h2>10.2 Setup/Hold分析</h2>
 
         <p>数字电路时序的核心是setup和hold两个检查。让我们从数学上彻底搞懂它们。</p>
 
         <p><strong>Setup检查</strong>——确保数据在时钟沿到来之前已经稳定：</p>
-        <p><strong>Tclk ≥ Tcq + Tcomb + Tsetup + Tskew</strong></p>
+        <div class="math-equation" role="group" aria-label="Setup 检查不等式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="Setup 检查不等式，可横向滚动">
+                <math display="block" aria-label="T_clk 大于等于 T_cq 加 T_comb 加 T_setup 加 T_skew">
+                    <mrow><msub><mi>T</mi><mrow><mi>c</mi><mi>l</mi><mi>k</mi></mrow></msub><mo>≥</mo><msub><mi>T</mi><mrow><mi>c</mi><mi>q</mi></mrow></msub><mo>+</mo><msub><mi>T</mi><mrow><mi>c</mi><mi>o</mi><mi>m</mi><mi>b</mi></mrow></msub><mo>+</mo><msub><mi>T</mi><mrow><mi>s</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>p</mi></mrow></msub><mo>+</mo><msub><mi>T</mi><mrow><mi>s</mi><mi>k</mi><mi>e</mi><mi>w</mi></mrow></msub></mrow>
+                </math>
+            </div>
+        </div>
 
         <p>其中：Tclk是时钟周期，Tcq是触发器的时钟到输出延迟，Tcomb是组合逻辑延迟，Tsetup是触发器的建立时间要求，Tskew是时钟偏斜（从起点到终点触发器的时钟延迟差）。</p>
 
         <p>如果这个不等式不满足，数据就没能在时钟沿之前准备好——setup violation。</p>
 
         <p><strong>Hold检查</strong>——确保数据在时钟沿之后保持足够长的时间不变：</p>
-        <p><strong>Thold ≤ Tcq_min + Tcomb_min - Tskew</strong></p>
+        <div class="math-equation" role="group" aria-label="Hold 检查不等式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="Hold 检查不等式，可横向滚动">
+                <math display="block" aria-label="T_hold 小于等于 T_cq,min 加 T_comb,min 减 T_skew">
+                    <mrow><msub><mi>T</mi><mrow><mi>h</mi><mi>o</mi><mi>l</mi><mi>d</mi></mrow></msub><mo>≤</mo><msub><mi>T</mi><mrow><mi>c</mi><mi>q</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>+</mo><msub><mi>T</mi><mrow><mi>c</mi><mi>o</mi><mi>m</mi><mi>b</mi><mo>,</mo><mi>min</mi></mrow></msub><mo>−</mo><msub><mi>T</mi><mrow><mi>s</mi><mi>k</mi><mi>e</mi><mi>w</mi></mrow></msub></mrow>
+                </math>
+            </div>
+        </div>
 
         <p>这里用的是"最小值"——因为在最快条件下（FF角、低温、高压），路径延迟最短，数据可能变化得太快，把上一拍的数据"冲掉"。hold violation通常发生在路径中组合逻辑太少或没有组合逻辑时——比如两个触发器直接串联（a direct connection）。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-wave-title fig-wave-desc" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-wave-title">Setup 与 Hold 的时序窗口</title>
+                <desc id="fig-wave-desc">时钟在某个上升沿采样数据；数据必须在时钟沿前 Tsetup、沿后 Thold 的窗口内保持稳定，图中数据在整个窗口内未变化，因此满足要求。</desc>
+                <rect width="760" height="300" fill="#f8fbf9"/>
+                <rect x="310" y="120" width="50" height="120" fill="#fee2e2"/>
+                <rect x="360" y="120" width="50" height="120" fill="#dbeafe"/>
+                <path d="M60 80 H120 V40 H260 V80 H360 V40 H520 V80 H700" fill="none" stroke="#147f80" stroke-width="3"/>
+                <text x="60" y="30" font-size="14" fill="#334155">时钟 CLK</text>
+                <line x1="360" y1="40" x2="360" y2="250" stroke="#94a3b8" stroke-dasharray="6 5"/>
+                <path d="M60 230 H250 V190 H560 V230 H700" fill="none" stroke="#d06d4d" stroke-width="3"/>
+                <text x="60" y="182" font-size="14" fill="#334155">数据 D</text>
+                <line x1="60" y1="255" x2="720" y2="255" stroke="#94a3b8" stroke-width="2"/>
+                <text x="335" y="272" text-anchor="middle" font-size="13" fill="#b91c1c">Tsetup</text>
+                <text x="385" y="272" text-anchor="middle" font-size="13" fill="#1d4ed8">Thold</text>
+                <text x="360" y="292" text-anchor="middle" font-size="12" fill="#475569">采样时钟沿</text>
+            </svg>
+            <figcaption>图中数据只在窗口之外翻转（翻沿在窗口左、右两侧之外），因此既满足 setup 也满足 hold。反之，若数据在红色窗口内变化就是 setup 违例，在蓝色窗口内变化就是 hold 违例——这正是下方 timing report 用 arrival 与 required 时间来比较的对象。</figcaption>
+        </figure>
 
         <p>一个典型的timing report看起来是这样的：</p>
 
@@ -116,7 +182,7 @@
 
         <p>这个报告中slack为+1.476ns，远超0——说明这条路径非常"富裕"，甚至可以考虑降电压或缩小管子尺寸来省功耗。</p>
 
-        <h3>10.3 时钟不确定性</h3>
+        <h2>10.3 时钟不确定性</h2>
 
         <p>时钟不是完美的。在实际芯片中，时钟信号存在各种不确定性——STA中统称为<strong>Clock Uncertainty</strong>。</p>
 
@@ -131,7 +197,7 @@ set_clock_uncertainty -hold  0.05 [get_clocks core_clk]</code></pre>
 
         <p>setup uncertainty通常取jitter + 一些margin（约0.1-0.2ns），hold uncertainty取jitter的一半左右（因为jitter对hold影响较小）加上clock skew的不确定性。</p>
 
-        <h3>10.4 OCV与AOCV</h3>
+        <h2>10.4 OCV与AOCV</h2>
 
         <p>在先进工艺节点（28nm及以下），芯片不同区域的工艺参数会有差异——同一片晶圆上，左边的晶体管和右边的晶体管速度可能不同。这就是<strong>On-Chip Variation（OCV）</strong>。</p>
 
@@ -197,7 +263,7 @@ set_timing_derate -late  1.1  [get_cells *]  # 数据路径偏慢</code></pre>
             <strong>一个真实的硅片失效故事：</strong>我参与的一个16nm芯片项目，在STA阶段使用了1.1/0.9的flat OCV derate。所有setup和hold都通过了，芯片流片后功能测试也通过了。但在量产测试中，大约2%的芯片在低温（-20°C）条件下出现了随机的hold violation——表现为寄存器偶尔捕获到错误数据。最终定位到的原因是：floorplan中一条长时钟走线跨越了芯片上温度和工艺偏差最大的区域，导致clock skew远大于STA模型中的估计。修复方案是增加hold buffer，但芯片已经流片了——只能通过筛选（binning）把不合格的芯片降级到低温不工作的低端市场。这次教训之后，我们的STA流程中加入了location-based OCV分析和更激进的hold margin。
         </div>
 
-        <h3>10.5 时序ECO与收敛</h3>
+        <h2>10.5 时序ECO与收敛</h2>
 
         <p>当STA发现时序违例后，需要进行<strong>时序ECO（Engineering Change Order）</strong>——即在门级网表上做最小范围的修改来修复时序，而不改变RTL代码。这通常发生在芯片设计流程的后期，此时RTL已经冻结，只允许在网表层面做改动。</p>
 
@@ -216,12 +282,12 @@ set_timing_derate -late  1.1  [get_cells *]  # 数据路径偏慢</code></pre>
 
         <p>好了，静态时序分析的知识就先讲到这里。STA是一个"实践出真知"的领域——光看公式和理论是不够的，一定要多读timing report、多跑PrimeTime。下一章我们将进入另一个同样重要但方向不同的领域——<strong>功能验证方法学</strong>。如果说STA是回答"芯片跑得多快"，那功能验证就是回答"芯片的功能对不对"。敬请期待。</p>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="章节导航">
             <a href="09.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="11.html">下一章 →</a>
-        </div>
-    </div>
+        </nav>
+    </main>
 </div>
 </div>
 </body>

@@ -6,6 +6,20 @@
     <title>课程目录</title>
     <link rel="stylesheet" href="theme.css">
     <style>
+        /* 离线单文件打开时的关键布局兜底，确保窄屏不横向溢出 */
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure { margin: 1.25rem 0; }
+        figure svg { width: 100%; height: auto; display: block; }
+        figure figcaption { font-size: 0.9rem; color: #53676d; margin-top: 0.5rem; line-height: 1.7; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+        @media print { .skip-link { display: none; } }
+    </style>
+    <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
@@ -271,18 +285,51 @@
     </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="container">
-    <div class="header">
+    <header class="header">
         <h1><span class="emoji"></span><span class="title-text"></span></h1>
         <div class="sub"></div>
-    </div>
+    </header>
 
-    <div id="cardContainer" class="course-grid"></div>
+    <main id="content">
+    <section aria-labelledby="path-heading">
+    <h2 id="path-heading">学习路径</h2>
+    <figure class="hero-figure">
+        <svg role="img" aria-labelledby="hero-title hero-desc" viewBox="0 0 800 220" xmlns="http://www.w3.org/2000/svg">
+            <title id="hero-title">集成电路设计课程的四段学习路径</title>
+            <desc id="hero-desc">从物理器件到数字设计，再到系统集成与先进工艺，最终进入项目实战的四段递进路径。</desc>
+            <rect width="800" height="220" rx="18" fill="#f3f9f6"/>
+            <path d="M150 110 H250 M400 110 H500 M650 110 H700" stroke="#147f80" stroke-width="5" fill="none"/>
+            <rect x="30" y="72" rx="12" width="120" height="76" fill="#d6f1eb"/>
+            <rect x="250" y="72" rx="12" width="150" height="76" fill="#ffecd9"/>
+            <rect x="500" y="72" rx="12" width="150" height="76" fill="#ebe5ff"/>
+            <rect x="700" y="72" rx="12" width="70" height="76" fill="#fce9c8"/>
+            <g font-size="18" text-anchor="middle" fill="#203035">
+                <text x="90" y="104">器件物理</text><text x="90" y="128">01-04</text>
+                <text x="325" y="104">数字设计</text><text x="325" y="128">05-14</text>
+                <text x="575" y="104">系统集成</text><text x="575" y="128">19-24</text>
+                <text x="735" y="104">实战</text><text x="735" y="128">28</text>
+            </g>
+        </svg>
+        <figcaption>课程按“器件物理 → 数字设计 → 系统集成 → 项目实战”递进；方块内的编号为对应章节区间。</figcaption>
+    </figure>
+    </section>
+
+    <h2 id="catalog-heading">全部章节</h2>
+    <section aria-labelledby="catalog-heading">
+    <nav id="cardContainer" class="course-grid" aria-label="课程目录"></nav>
+    </section>
+    </main>
 
     <div style="text-align:center;">
         <div class="footer"></div>
     </div>
 </div>
+
+<script type="application/json" id="courseData">
+{"title":"集成电路设计 · 从入门到精通","emoji":"🔧","subtitle":"📘 28章 实战体系","chapterCount":28,"chapters":[{"num":"01","title":"集成电路概述","topics":["发展历史","摩尔定律","产业链分工","设计流程全景"],"file":"01.html"},{"num":"02","title":"半导体物理基础","topics":["能带理论","载流子与掺杂","PN结原理","MOS电容器"],"file":"02.html"},{"num":"03","title":"MOS晶体管原理","topics":["MOSFET结构","I-V特性","短沟道效应","FinFET/GAAFET"],"file":"03.html"},{"num":"04","title":"CMOS数字电路基础","topics":["CMOS反相器","组合逻辑门","传输门","时序单元"],"file":"04.html"},{"num":"05","title":"Verilog HDL入门","topics":["模块化设计","组合逻辑","时序逻辑","Testbench"],"file":"05.html"},{"num":"06","title":"芯片制造工艺","topics":["光刻技术","刻蚀与掺杂","薄膜与互连","工艺节点演进"],"file":"06.html"},{"num":"07","title":"集成电路设计方法论","topics":["抽象层级","Y-Chart模型","敏捷开发","开源硬件"],"file":"07.html"},{"num":"08","title":"RTL设计与编码规范","topics":["可综合编码","FSM设计","流水线","参数化设计"],"file":"08.html"},{"num":"09","title":"逻辑综合","topics":["综合流程","SDC约束","时序路径分析","面积功耗优化"],"file":"09.html"},{"num":"10","title":"静态时序分析(STA)","topics":["Setup/Hold分析","时钟不确定性","OCV/AOCV","时序ECO"],"file":"10.html"},{"num":"11","title":"功能验证方法学","topics":["验证计划","UVM框架","覆盖率驱动","断言与形式验证"],"file":"11.html"},{"num":"12","title":"可测试性设计(DFT)","topics":["扫描链","ATPG","存储器BIST","边界扫描"],"file":"12.html"},{"num":"13","title":"低功耗设计技术","topics":["Clock Gating","Power Gating","DVFS","UPF低功耗意图"],"file":"13.html"},{"num":"14","title":"物理设计","topics":["布局规划","CTS","布线","IR Drop签核"],"file":"14.html"},{"num":"15","title":"模拟IC设计基础","topics":["偏置电路","单级放大器","频率响应","噪声分析"],"file":"15.html"},{"num":"16","title":"运算放大器设计","topics":["两级运放","共模反馈","频率补偿","轨到轨运放"],"file":"16.html"},{"num":"17","title":"数据转换器基础","topics":["ADC/DAC架构","采样定理","量化噪声","ENOB测试"],"file":"17.html"},{"num":"18","title":"混合信号设计方法","topics":["版图匹配","寄生效应","衬底噪声隔离","AMS仿真"],"file":"18.html"},{"num":"19","title":"SoC架构设计","topics":["处理器选型","AMBA总线","存储层次","外设集成"],"file":"19.html"},{"num":"20","title":"片上网络(NoC)","topics":["拓扑结构","路由算法","虚通道流控","死锁避免"],"file":"20.html"},{"num":"21","title":"存储器系统设计","topics":["SRAM/DRAM","DDR控制器","Flash/SSD","新型存储器"],"file":"21.html"},{"num":"22","title":"高速接口设计","topics":["SerDes基础","CDR时钟恢复","均衡技术","PCIe/DDR/MIPI"],"file":"22.html"},{"num":"23","title":"先进封装技术","topics":["2.5D/3D集成","Chiplet标准","UCIe协议","功率热管理"],"file":"23.html"},{"num":"24","title":"FPGA与原型验证","topics":["FPGA架构","Vivado/Quartus","多FPGA分区","软硬件协同"],"file":"24.html"},{"num":"25","title":"EDA工具链实战","topics":["主流EDA工具","脚本化设计","开源EDA","AI辅助设计"],"file":"25.html"},{"num":"26","title":"τ定律与AI驱动设计","topics":["τ定律详解","LogicFolding","AI Agent EDA","生成式AI辅助"],"file":"26.html"},{"num":"27","title":"RISC-V与开源芯片","topics":["RISC-V ISA","开源处理器","一生一芯计划","产业应用"],"file":"27.html"},{"num":"28","title":"综合项目：SoC设计实战","topics":["项目规格","架构设计","RTL到签核","FPGA原型"],"file":"28.html"}]}
+</script>
 
 <script>
     (function() {
@@ -296,11 +343,18 @@
             container.innerHTML = '<div class="state-msg error">' + msg + '</div>';
         }
 
-        fetch('courses.json')
-            .then(function(res) {
+        function loadCourses() {
+            var inline = document.getElementById('courseData');
+            if (inline) {
+                try { return Promise.resolve(JSON.parse(inline.textContent)); } catch (e) {}
+            }
+            return fetch('courses.json').then(function(res) {
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 return res.json();
-            })
+            });
+        }
+
+        loadCourses()
             .then(function(data) {
                 document.title = data.title + ' · 课程目录';
                 emojiEl.textContent = data.emoji;

@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第13章 低功耗设计技术</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第13章 低功耗设计技术</h2>
+        <h1>第13章 低功耗设计技术</h1>
 
         <p>大家好，我是你们的讲师。在芯片设计的早期（0.18um及以上工艺时代），功耗几乎不是一个设计约束——你只需要把功能做对、时序做够，剩下的功耗问题交给封装和散热解决就行了。但到了先进工艺节点（28nm及以下），情况完全变了。<strong>功耗已经成为和时序、面积并列的"三大设计约束"之一</strong>——在很多场景中，功耗甚至是首要约束。</p>
 
         <p>想想你的手机：如果芯片功耗高1W，意味着电池续航可能减少10-15%，或者手机需要更厚重的散热方案。再看看数据中心：一颗GPU芯片动辄300-700W，一个数据中心有数万颗GPU——电费就是天文数字。在AI时代，甚至出现了"电力不足"制约AI算力发展的局面。所以，低功耗设计不再是"加分项"，而是"必选项"。这一章我们来系统性地学习现代低功耗设计技术。</p>
 
-        <h3>13.1 功耗来源分析</h3>
+        <h2>13.1 功耗来源分析</h2>
 
         <p>芯片的功耗由两部分组成：<strong>动态功耗（Dynamic Power）</strong>和<strong>静态功耗（Static Power）</strong>。</p>
 
@@ -60,6 +71,33 @@
             <li><strong>短路功耗（Short-Circuit Power）</strong>：在信号翻转瞬间，PMOS和NMOS同时导通，形成从VDD到VSS的短暂短路电流。通常占总动态功耗的10-20%。</li>
         </ul>
 
+        <div class="math-equation" role="group" aria-label="开关功耗公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="开关功耗公式，可横向滚动">
+                <math display="block" aria-label="P_sw 等于 α 乘 C 乘 V 的平方 乘 f">
+                    <mrow><msub><mi>P</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>·</mo><mi>C</mi><mo>·</mo><msup><mi>V</mi><mn>2</mn></msup><mo>·</mo><mi>f</mi></mrow>
+                </math>
+            </div>
+            <div class="tip" role="group" aria-label="动态功耗估算器">
+                <p>动手试试：因 V 是平方项，降压对动态功耗的收益是二次的。按住下列任一电压按钮（左侧为默认值），相对功耗会立即更新（保持 α、C、f 不变，以 1.00 V 为 100%）。</p>
+                <p>供电电压：<output for="pw-btns" id="pw-v">1.00 V</output> · 相对动态功耗：<output for="pw-btns" id="pw-p">100%</output></p>
+                <p id="pw-btns"><button type="button" data-v="1.00">1.00 V</button> <button type="button" data-v="0.90">0.90 V</button> <button type="button" data-v="0.80">0.80 V</button> <button type="button" data-v="0.70">0.70 V</button></p>
+            </div>
+            <script>
+            (function () {
+                var base = 1.0;
+                var vout = document.getElementById('pw-v');
+                var pout = document.getElementById('pw-p');
+                document.querySelectorAll('#pw-btns button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var v = parseFloat(btn.getAttribute('data-v'));
+                        vout.textContent = v.toFixed(2) + ' V';
+                        pout.textContent = Math.round((v * v) / (base * base) * 100) + '%';
+                    });
+                });
+            })();
+            </script>
+        </div>
+
         <p><strong>静态功耗</strong>（又称漏电功耗 Leakage Power）是电路在静止状态下仍然消耗的功率，主要来源于：</p>
         <ul>
             <li><strong>亚阈值漏电流（Subthreshold Leakage）</strong>：Vgs小于Vth时，晶体管并未完全关断——仍有微弱的漏电流。</li>
@@ -68,6 +106,29 @@
         </ul>
 
         <p>在180nm时代，漏电功耗几乎可以忽略。但在28nm时，漏电已占芯片总功耗的20-30%。到了7nm/5nm，漏电功耗可能占总功耗的40-50%——芯片什么都不做也在大量耗电。这就是为什么手机在待机模式下也需要复杂的电源管理。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-leak-title fig-leak-desc" viewBox="0 0 620 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-leak-title">漏电功耗占比随工艺节点上升</title>
+                <desc id="fig-leak-desc">整根柱代表总功耗。180nm 时漏电占比几乎可忽略，28nm 约占四分之一，7/5nm 时上升到接近一半。</desc>
+                <rect width="620" height="320" fill="#f8fbf9"/>
+                <line x1="80" y1="250" x2="580" y2="250" stroke="#94a3b8" stroke-width="2"/>
+                <rect x="120" y="246" width="100" height="4" fill="#dc2626"/>
+                <rect x="120" y="50" width="100" height="196" fill="#3b82f6"/>
+                <rect x="300" y="200" width="100" height="50" fill="#dc2626"/>
+                <rect x="300" y="50" width="100" height="150" fill="#3b82f6"/>
+                <rect x="480" y="140" width="100" height="110" fill="#dc2626"/>
+                <rect x="480" y="50" width="100" height="90" fill="#3b82f6"/>
+                <g font-size="15" text-anchor="middle" fill="#334155">
+                    <text x="170" y="275">180nm</text><text x="350" y="275">28nm</text><text x="530" y="275">7/5nm</text>
+                </g>
+                <text x="530" y="120" text-anchor="middle" font-size="13" fill="#fff">~45%</text>
+                <text x="350" y="180" text-anchor="middle" font-size="13" fill="#fff">~25%</text>
+                <rect x="80" y="20" width="16" height="16" fill="#3b82f6"/><text x="102" y="34" font-size="13">动态功耗</text>
+                <rect x="200" y="20" width="16" height="16" fill="#dc2626"/><text x="222" y="34" font-size="13">漏电（静态）功耗</text>
+            </svg>
+            <figcaption>整根柱代表同一芯片的总功耗（相对高度作教学示意，非实测值）：漏电随工艺缩小而急剧上升。图中 28nm 的 ~25%、7/5nm 的 ~45% 取自本章正文给出的区间（数据为公开常见范围的示意值）。正因如此，静态功耗需要 Power Gating 这样的手段专门应对。</figcaption>
+        </figure>
 
         <p>不同功耗优化技术的典型效果对比：</p>
 
@@ -134,7 +195,7 @@
             </tbody>
         </table>
 
-        <h3>13.2 Clock Gating</h3>
+        <h2>13.2 Clock Gating</h2>
 
         <p>Clock Gating（时钟门控）是最基本、最广泛使用的低功耗技术。它的原理极其简单：<strong>当一个寄存器不需要更新数据时，把它时钟关掉</strong>。</p>
 
@@ -161,7 +222,7 @@ end</code></pre>
 
         <p>Clock Gating分为<strong>Fine-Grain</strong>（每个寄存器组单独gating）和<strong>Coarse-Grain</strong>（多个寄存器共享一个gating逻辑）。Coarse-grain节省更多功耗（共享的clock buffer更少），但gating效率低一些。</p>
 
-        <h3>13.3 Power Gating</h3>
+        <h2>13.3 Power Gating</h2>
 
         <p>Clock gating只能减少动态功耗，但寄存器在时钟关掉时仍然在漏电。如果某个模块在较长时间内完全不工作（比如手机的视频编解码器在你听音乐时），最好的办法是——<strong>直接切断它的电源</strong>。这就是Power Gating。</p>
 
@@ -170,6 +231,33 @@ end</code></pre>
             <li><strong>Header Switch</strong>：在VDD和模块之间串联PMOS。当sleep信号为高时，PMOS关断，模块的VDD被切断。</li>
             <li><strong>Footer Switch</strong>：在VSS和模块之间串联NMOS。当sleep信号为高时，NMOS关断，模块的VSS被浮空。</li>
         </ul>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-pg-title fig-pg-desc" viewBox="0 0 620 360" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pg-title">Power Gating 的 header 与 footer 开关</title>
+                <desc id="fig-pg-desc">header 用 PMOS 串在 VDD 与模块之间，footer 用 NMOS 串在模块与 VSS 之间；sleep 信号在关断时切断模块的供电通路。</desc>
+                <rect width="620" height="360" fill="#f8fbf9"/>
+                <line x1="120" y1="50" x2="360" y2="50" stroke="#334155" stroke-width="3"/>
+                <text x="240" y="40" text-anchor="middle" font-size="14">VDD（常开）</text>
+                <line x1="240" y1="50" x2="240" y2="78" stroke="#334155" stroke-width="3"/>
+                <rect x="180" y="78" width="120" height="48" rx="8" fill="#fde68a" stroke="#f59e0b"/>
+                <text x="240" y="107" text-anchor="middle" font-size="14">PMOS header</text>
+                <line x1="300" y1="102" x2="400" y2="102" stroke="#b45309" stroke-width="2"/>
+                <text x="415" y="107" font-size="13" fill="#b45309">sleep</text>
+                <line x1="240" y1="126" x2="240" y2="158" stroke="#334155" stroke-width="3"/>
+                <rect x="140" y="158" width="200" height="86" rx="10" fill="#eef2f7" stroke="#94a3b8"/>
+                <text x="240" y="206" text-anchor="middle" font-size="15">被控模块（可关断域）</text>
+                <line x1="240" y1="244" x2="240" y2="276" stroke="#334155" stroke-width="3"/>
+                <rect x="180" y="276" width="120" height="46" rx="8" fill="#bfdbfe" stroke="#3b82f6"/>
+                <text x="240" y="304" text-anchor="middle" font-size="14">NMOS footer</text>
+                <line x1="300" y1="299" x2="400" y2="299" stroke="#1d4ed8" stroke-width="2"/>
+                <text x="415" y="304" font-size="13" fill="#1d4ed8">sleep</text>
+                <line x1="240" y1="322" x2="240" y2="345" stroke="#334155" stroke-width="3"/>
+                <line x1="120" y1="345" x2="360" y2="345" stroke="#334155" stroke-width="3"/>
+                <text x="240" y="340" text-anchor="middle" font-size="14">VSS</text>
+            </svg>
+            <figcaption>实际芯片通常 header 与 footer 二选一。sleep 有效时开关管关断，模块失去供电路径，漏电被切断（关断域内可降低 80–99%，见上文对比表）；代价是唤醒时的浪涌电流与状态丢失，对应下文 Inrush Current 与 State Retention 两项挑战。</figcaption>
+        </figure>
 
         <p>Power Gating设计中的关键挑战：</p>
         <ul>
@@ -183,7 +271,7 @@ end</code></pre>
             <strong>真实的"烧板"故事：</strong>某团队在做一颗28nm IoT芯片时，设计了一个power gating域。在仿真中，所有断电和唤醒时序都通过了验证。但当芯片第一次上电测试时——刚进入唤醒模式的瞬间——听到了"啪"的一声，测试板的一块区域冒烟了。调查发现：power switch的size设计得太小了——为了节省面积，设计师用了最小尺寸的PMOS做header switch。唤醒时，模块内的数十万寄存器和组合逻辑节点同时充电，浪涌电流远超过sleep transistor能承受的限值，导致晶体管瞬间烧毁。修复方案是把sleep transistor的尺寸增大3倍——代价是面积增加了约5%。从这以后，该团队的设计规范中增加了一条：<strong>sleep transistor的总宽度必须根据inrush current仿真结果来确定，不能凭经验猜测</strong>。
         </div>
 
-        <h3>13.4 多电压域与DVFS</h3>
+        <h2>13.4 多电压域与DVFS</h2>
 
         <p>芯片的不同模块对性能的要求不同——CPU核需要工作在最高电压以获得最高频率，而GPIO、定时器等外设可以在低电压下运行。使用不同的供电电压给不同模块——这就是<strong>多电压域（Multi-VDD）</strong>设计。</p>
 
@@ -195,7 +283,7 @@ end</code></pre>
 
         <p><strong>AVS（Adaptive Voltage Scaling）</strong>是DVFS的进阶版——芯片内部有一个电压检测环（voltage monitor），实时测量芯片的"速度"，自动将供电电压调整到恰好满足性能需求的最低值。由于制造偏差的存在，同一批芯片中，快的芯片可以在更低电压下运行——AVS能榨出每一颗芯片的能效潜力。</p>
 
-        <h3>13.5 UPF/CPF低功耗意图</h3>
+        <h2>13.5 UPF/CPF低功耗意图</h2>
 
         <p>随着低功耗设计技术越来越复杂，我们需要一种标准化的方式来描述"电源怎么连接、怎么关断、怎么恢复"。这就是<strong>UPF（Unified Power Format, IEEE 1801）</strong>和<strong>CPF（Common Power Format）</strong>的作用。</p>
 
@@ -274,12 +362,12 @@ add_pst_state pst_shutdown -pst pst_main -state {OFF OFF ON}</code></pre>
 
         <p>好了，低功耗设计技术就讲到这里。从基本的Clock Gating到复杂的Power Gating和UPF，你现在已经掌握了现代芯片低功耗设计的全貌。下一章我们将进入物理设计的世界——把逻辑网表变成真正的物理版图。从Floorplan到Placement、从CTS到Routing，最后通过Signoff——我们将走过芯片诞生前最后一段路。敬请期待。</p>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="章节导航">
             <a href="12.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="14.html">下一章 →</a>
-        </div>
-    </div>
+        </nav>
+    </main>
 </div>
 </div>
 </body>

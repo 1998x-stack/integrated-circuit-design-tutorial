@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第2章 半导体物理基础</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html" class="active">第2章 半导体物理基础</a></li>
@@ -41,18 +52,18 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第2章 半导体物理基础</h2>
+        <h1>第2章 半导体物理基础</h1>
 
         <p>大家好，我是你们的讲师。在上一章我们画了一张全景地图，俯瞰了集成电路从发明到万亿晶体管时代的完整图景。现在，我们要开始真正往下挖了——挖到芯片最底层的物理基础。</p>
 
         <p>你可能会问："我是做数字芯片设计的，为什么要学半导体物理？我不需要知道电子在晶格中怎么运动，也能写出Verilog代码吧？"坦率地说，你确实可以。但就像赛车手可以不懂内燃机原理照样开车一样——如果你满足于当一个"普通司机"，那没问题；但如果你想成为一个在关键时候能做出正确判断的顶尖工程师，那理解底层物理就是你和其他人的分水岭。比如说：为什么你的芯片在3.3V下跑得好好的，降压到1.2V就时序崩溃？为什么90nm以下工艺的漏电流突然变得不可忽视？为什么FinFET在20nm以下成了必需？——这些问题，答案都在半导体物理里。</p>
 
-        <h3>2.1 晶格与能带理论</h3>
+        <h2>2.1 晶格与能带理论</h2>
 
-        <h4>晶体结构：硅原子的排列方式</h4>
+        <h3>晶体结构：硅原子的排列方式</h3>
 
         <p>半导体材料的基石是它的晶体结构。以硅为例，每个硅原子与相邻的四个硅原子通过共价键结合，形成<strong>金刚石立方结构</strong>（diamond cubic）。这种高度有序的周期性排列，赋予了半导体独特的电学性质。</p>
 
@@ -73,7 +84,28 @@
             <li>半导体的禁带宽度适中（硅1.12eV），在室温下部分电子可以通过热激发跃迁到导带——这就是半导体"半导电"的原因。</li>
         </ul>
 
-        <h4>直接带隙与间接带隙</h4>
+        <figure>
+            <svg role="img" aria-labelledby="fig-band-title fig-band-desc" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-band-title">导体、半导体与绝缘体的能带对比</title>
+                <desc id="fig-band-desc">左侧导体的价带与导带重叠（带隙约为 0）；中间半导体带隙约 1.12 eV（硅）；右侧绝缘体带隙很大（SiO2 约 9 eV）。</desc>
+                <rect width="760" height="300" fill="#f8fbf9"/>
+                <g stroke="#94a3b8" fill="none"><rect x="40" y="80" width="200" height="130"/><rect x="280" y="80" width="200" height="130"/><rect x="520" y="80" width="200" height="130"/></g>
+                <rect x="40" y="80" width="200" height="65" fill="#bfdbfe"/><rect x="40" y="145" width="200" height="65" fill="#fecaca"/>
+                <text x="140" y="118" text-anchor="middle" font-size="15">导带 / 价带重叠</text>
+                <text x="140" y="240" text-anchor="middle" font-size="16">导体（E<tspan font-size="12">g</tspan>≈0）</text>
+                <rect x="280" y="80" width="200" height="45" fill="#bfdbfe"/><rect x="280" y="165" width="200" height="45" fill="#fecaca"/>
+                <text x="380" y="108" text-anchor="middle" font-size="14">导带</text><text x="380" y="192" text-anchor="middle" font-size="14">价带</text>
+                <text x="380" y="142" text-anchor="middle" font-size="14" fill="#b45309">E<tspan font-size="11">g</tspan>≈1.12 eV</text>
+                <text x="380" y="240" text-anchor="middle" font-size="16">半导体（硅）</text>
+                <rect x="520" y="80" width="200" height="25" fill="#bfdbfe"/><rect x="520" y="185" width="200" height="25" fill="#fecaca"/>
+                <text x="620" y="99" text-anchor="middle" font-size="13">导带</text><text x="620" y="203" text-anchor="middle" font-size="13">价带</text>
+                <text x="620" y="150" text-anchor="middle" font-size="14" fill="#b45309">E<tspan font-size="11">g</tspan>≈9 eV</text>
+                <text x="620" y="240" text-anchor="middle" font-size="16">绝缘体（ SiO₂ ）</text>
+            </svg>
+            <figcaption>三块面板共用同一纵轴（能量）。带隙宽度决定电子从价带跃迁到导带的难易：导体重叠→绝缘体极大，半导体居中。图中带隙取本章正文给出的常见值（硅 1.12 eV、SiO₂ 约 9 eV），高度为示意。</figcaption>
+        </figure>
+
+        <h3>直接带隙与间接带隙</h3>
 
         <p>这里有一个重要的区分：<strong>直接带隙</strong>（direct bandgap）和<strong>间接带隙</strong>（indirect bandgap）。简单说，直接带隙半导体中，价带顶和导带底在动量空间中处于同一位置（k值相同），电子跃迁不需要改变动量——这非常适合发光（LED、激光器）。而间接带隙半导体中，价带顶和导带底在动量空间中错开，电子跃迁需要声子（晶格振动）参与来补偿动量——发光效率极低。</p>
 
@@ -83,9 +115,9 @@
             <strong>一个实际的例子：</strong>很多同学在初学时会困惑：为什么CPU不能"发光通信"？现在你明白了——硅的间接带隙决定了电子复合时不会发光。当然，近年来硅光电子学（Silicon Photonics）利用硅的拉曼效应等机制实现了硅基发光，但那走的不是本征复合发光的路径，而是一种"曲线救国"。
         </div>
 
-        <h3>2.2 载流子与掺杂</h3>
+        <h2>2.2 载流子与掺杂</h2>
 
-        <h4>电子和空穴</h4>
+        <h3>电子和空穴</h3>
 
         <p>在半导体中，有两种载流子参与导电：<strong>自由电子</strong>（free electron）和<strong>空穴</strong>（hole）。</p>
 
@@ -93,7 +125,7 @@
 
         <p><strong>本征载流子浓度</strong>（intrinsic carrier concentration, n<sub>i</sub>）：在纯净（本征）半导体中，热激发产生的电子和空穴数量相等。对于硅，在300K（室温）下，n<sub>i</sub> ≈ 1.5 × 10<sup>10</sup> cm<sup>−3</sup>。这个数值看起来很大，但与硅的原子密度（约5 × 10<sup>22</sup> cm<sup>−3</sup>）相比，大约每3万亿个硅原子中才有一个自由电子——所以本征硅的导电性其实很差。但通过<strong>掺杂</strong>，我们可以大幅改变这个局面。</p>
 
-        <h4>N型与P型掺杂</h4>
+        <h3>N型与P型掺杂</h3>
 
         <p><strong>掺杂</strong>（doping）是半导体技术的核心——没有掺杂，就没有二极管、没有晶体管、没有集成电路。</p>
 
@@ -163,9 +195,9 @@
 
         <p>从上表可以看出，硅的电子迁移率并不是最高的，但硅的优势在于：成本极低（地壳中第二丰富的元素）、工艺成熟（五十多年的工艺积累）、以及最重要的——稳定的SiO₂天然绝缘层（这是MOSFET得以实现的关键）。相比之下，锗虽然电子迁移率更高，但锗的氧化物GeO₂不稳定（水溶性且易挥发），缺乏可靠的绝缘栅介质，这使得锗在MOSFET主流工艺中始终无法取代硅。</p>
 
-        <h3>2.3 PN结原理</h3>
+        <h2>2.3 PN结原理</h2>
 
-        <h4>PN结的形成</h4>
+        <h3>PN结的形成</h3>
 
         <p>把P型半导体和N型半导体紧密接触在一起，在接触面就会形成<strong>PN结</strong>——这是几乎所有半导体器件的基础。"紧密接触"不是简单的物理贴合，而是通过扩散或离子注入在同一块硅衬底上制作相邻的P区和N区。</p>
 
@@ -173,7 +205,29 @@
 
         <p>当扩散电流和漂移电流达到平衡时，PN结处于热平衡状态，此时PN结两端的电势差称为<strong>内建电势</strong>（built-in potential, V<sub>bi</sub>）。硅的V<sub>bi</sub>通常在0.7~0.9V之间。</p>
 
-        <h4>正向偏置与反向偏置</h4>
+        <figure>
+            <svg role="img" aria-labelledby="fig-pn-title fig-pn-desc" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pn-title">PN 结平衡态与内建电场</title>
+                <desc id="fig-pn-desc">P 区与 N 区交界处形成耗尽层，N 侧留下带正电的电离施主，P 侧留下带负电的电离受主，产生由 N 指向 P 的内建电场。</desc>
+                <defs><marker id="pn-arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0 L8 3 L0 6 z" fill="#b45309"/></marker></defs>
+                <rect width="760" height="300" fill="#f8fbf9"/>
+                <rect x="40" y="90" width="300" height="140" fill="#fde8e8" stroke="#f3b0b0"/>
+                <rect x="340" y="90" width="80" height="140" fill="#eef2f7" stroke="#94a3b8" stroke-dasharray="5 4"/>
+                <rect x="420" y="90" width="300" height="140" fill="#e0f2fe" stroke="#93c5fd"/>
+                <text x="190" y="150" text-anchor="middle" font-size="18">P 区</text>
+                <text x="190" y="176" text-anchor="middle" font-size="14" fill="#7f1d1d">空穴为多数载流子</text>
+                <text x="570" y="150" text-anchor="middle" font-size="18">N 区</text>
+                <text x="570" y="176" text-anchor="middle" font-size="14" fill="#1e3a8a">电子为多数载流子</text>
+                <text x="355" y="150" text-anchor="middle" font-size="22" fill="#b91c1c">−</text><text x="355" y="188" text-anchor="middle" font-size="22" fill="#b91c1c">−</text>
+                <text x="405" y="150" text-anchor="middle" font-size="22" fill="#1d4ed8">+</text><text x="405" y="188" text-anchor="middle" font-size="22" fill="#1d4ed8">+</text>
+                <line x1="470" y1="60" x2="300" y2="60" stroke="#b45309" stroke-width="3" marker-end="url(#pn-arrow)"/>
+                <text x="385" y="50" text-anchor="middle" font-size="14" fill="#b45309">内建电场 E（N → P）</text>
+                <text x="380" y="275" text-anchor="middle" font-size="14" fill="#475569">耗尽层（固定电离杂质离子，无自由载流子）</text>
+            </svg>
+            <figcaption>平衡态时，N 侧的电子与 P 侧的空穴因浓度差向对方扩散，在界面附近留下不可移动的电离杂质离子而构成耗尽层；由此产生的内建电场方向由 N 指向 P，与扩散方向相反，最终使扩散流与漂移流达到动态平衡。</figcaption>
+        </figure>
+
+        <h3>正向偏置与反向偏置</h3>
 
         <ul>
             <li><strong>正向偏置（Forward Bias）</strong>：P接正极，N接负极。外电场削弱内建电场，耗尽层变窄，扩散电流显著增大。当正向电压超过约0.7V（硅）时，电流呈指数级增长——这就是二极管"导通"的状态。</li>
@@ -197,7 +251,18 @@
 在反向偏置下（V_D &lt; -0.1V）：
   I_D ≈ -I_s  —— 一个很小的常数</code></pre>
 
-        <h4>击穿机制</h4>
+        <div class="math-equation" role="group" aria-label="PN 结的肖克利方程">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="肖克利方程，可横向滚动">
+                <math display="block" aria-label="I 等于 I_s 乘以 (e 的 V_D 除以 n 乘 V_T 次方 减一)">
+                    <mrow><mi>I</mi><mo>=</mo><msub><mi>I</mi><mi>s</mi></msub>
+                        <mrow><mo>(</mo><msup><mi>e</mi><mfrac><msub><mi>V</mi><mi>D</mi></msub><mrow><mi>n</mi><msub><mi>V</mi><mi>T</mi></msub></mrow></mfrac></msup><mo>−</mo><mn>1</mn><mo>)</mo></mrow>
+                    </mrow>
+                </math>
+            </div>
+            <p>其中热电压 <math class="math-inline" aria-label="V_T 等于 kT 除以 q，约等于 25.9 毫伏"><msub><mi>V</mi><mi>T</mi></msub><mo>=</mo><mfrac><mrow><mi>k</mi><mi>T</mi></mrow><mi>q</mi></mfrac><mo>≈</mo><mn>25.9</mn><mtext>mV</mtext></math>（300 K），<math class="math-inline" aria-label="n 为理想因子"><mi>n</mi></math> 为理想因子。上式与上方代码块中的文字版完全一致，只是把指数与分式写成了真正的数学结构。</p>
+        </div>
+
+        <h3>击穿机制</h3>
 
         <p>当反向电压超过某一临界值时，反向电流会急剧增大——这就是<strong>击穿</strong>（breakdown）。幸运的是，如果限制电流，击穿不一定损坏器件，齐纳二极管就是利用这个特性工作的。</p>
 
@@ -210,13 +275,13 @@
             <strong>踩坑实录：</strong>我曾经参与过一个电源管理芯片项目，芯片的ESD保护结构设计不合理，导致在封装后的出货测试阶段，有大约3%的芯片在经历常规的HBM（人体模型）ESD测试时表现为"软击穿"——二极管特性发生了不可逆的偏移，但又没有完全短路。最后分析发现是保护二极管的PN结面积设计偏小，加上版图上金属连线电阻大，导致ESD电流集中度过高，产生了局部热点击穿了结。教训是：PN结的击穿不仅和掺杂浓度有关，版图设计中的电流均匀性同样关键——电流拥挤（current crowding）是很多"离奇失效"的根源。
         </div>
 
-        <h3>2.4 MOS电容器</h3>
+        <h2>2.4 MOS电容器</h2>
 
         <p>在进入下一章学习MOSFET之前，我们需要先理解一个更基础的结构：<strong>MOS电容器</strong>（MOS Capacitor）。MOSFET本质上就是在MOS电容器的两端增加了两个PN结（源和漏）。</p>
 
         <p>MOS电容器的结构很简单：金属-氧化物-半导体（Metal-Oxide-Semiconductor）的三明治结构。在现在的工艺中，"金属"通常由高掺杂的多晶硅或金属栅极替代，"氧化物"是SiO₂（或高k介质），"半导体"是硅衬底。</p>
 
-        <h4>三种工作状态</h4>
+        <h3>三种工作状态</h3>
 
         <p>以P型衬底为例，在栅极施加不同的偏压时，MOS电容表现出三种不同的状态：</p>
 
@@ -234,11 +299,11 @@
             <strong>一个有趣的历史事实：</strong>为什么硅能成为半导体产业的王者而锗不能？除了硅的原材料成本低之外，一个决定性的因素是：硅的天然氧化物SiO₂是极好的绝缘体，热力学稳定且界面态密度极低。而锗的氧化物GeO₂水溶性、热不稳定、界面质量差。简单说——如果你用锗做MOSFET，你无法做出一个可靠的栅极绝缘层。在平面工艺时代，这个差距是致命的。这也是为什么虽然Ge的迁移率比Si高近三倍，但Si始终是主流。不过近年来，在先进节点（7nm以下），为了追求更高的沟道迁移率，Ge被用作SiGe应变硅中的组成部分，甚至被用在GAAFET的纳米片沟道中——"老将"以另一种方式回归了。
         </div>
 
-        <h4>C-V特性曲线</h4>
+        <h3>C-V特性曲线</h3>
 
         <p>MOS电容的C-V曲线（电容-电压特性）是表征工艺质量的重要工具。通过测量不同频率下的C-V曲线，可以提取氧化层厚度、掺杂浓度、界面态密度、固定电荷密度等关键工艺参数。在实际的晶圆厂中，每一批晶圆都会在PCM（Process Control Monitor）结构中测试MOS电容的C-V特性，以确保工艺稳定。</p>
 
-        <h3>2.5 本章小结</h3>
+        <h2>2.5 本章小结</h2>
 
         <p>这一章我们建立了一个"半导体物理的世界观"：从晶格中原子如何排列、能带如何形成开始，我们理解了为什么硅是半导体而不是导体或绝缘体；我们认识了电子和空穴两种载流子，学会了通过掺杂来改变半导体的导电类型和载流子浓度；我们深入研究了PN结——这个构成一切半导体器件的基础——理解了它的电流方程、偏置特性和击穿机制；最后我们学习了MOS电容器的三种工作状态，为下一章学习MOSFET做好了准备。</p>
 
@@ -246,12 +311,12 @@
 
         <p>下一章，我们将把这一章的所有概念——PN结、MOS电容、掺杂、费米能级——串起来，去理解现代集成电路中最核心的元件：<strong>MOS晶体管</strong>。</p>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="章节导航">
             <a href="01.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="03.html">下一章 →</a>
-        </div>
-    </div>
+        </nav>
+    </main>
 </div>
 </div>
 </body>

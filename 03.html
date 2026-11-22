@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第3章 MOS晶体管原理</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,18 +52,18 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第3章 MOS晶体管原理</h2>
+        <h1>第3章 MOS晶体管原理</h1>
 
         <p>大家好，我是你们的讲师。上一章我们从半导体物理出发，理解了PN结、掺杂和MOS电容器。现在我们要把这些底层知识串联起来，去认识那颗<strong>真正推动数字时代前进的核心元件</strong>——MOS晶体管。</p>
 
         <p>你每天写Verilog的时候，"assign"和"always"语句最终都会被EDA工具翻译成由成千上万个MOS晶体管组成的电路。不理解这个"积木"是什么，你就很难理解为什么某些电路的延迟会比预期大，为什么功耗在某些条件下会失控，为什么工艺从28nm迁移到7nm时你的设计方法需要改变。所以这一章，我们要把MOSFET吃透。</p>
 
-        <h3>3.1 MOSFET基本结构</h3>
+        <h2>3.1 MOSFET基本结构</h2>
 
-        <h4>四端器件</h4>
+        <h3>四端器件</h3>
 
         <p>一个MOSFET（Metal-Oxide-Semiconductor Field-Effect Transistor）有四个端子：<strong>源极（Source）</strong>、<strong>漏极（Drain）</strong>、<strong>栅极（Gate）</strong>和<strong>体（Body/Bulk）</strong>。在数字电路中，体通常连接到固定电位（NMOS接GND，PMOS接V<sub>DD</sub>），所以我们经常说"MOSFET是压控电流源"——栅极电压控制源漏之间的电流。</p>
 
@@ -66,7 +77,34 @@
 
         <p>电子的迁移率大约是空穴的2-3倍，所以同样尺寸下NMOS的驱动能力更强。这也是为什么在CMOS电路中，PMOS通常需要做更大的宽长比（W/L）来与NMOS匹配——典型比例是PMOS的宽度是NMOS的2-3倍。</p>
 
-        <h4>沟道的形成</h4>
+        <figure>
+            <svg role="img" aria-labelledby="fig-mos-title fig-mos-desc" viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-mos-title">NMOS 晶体管剖面结构与导电沟道</title>
+                <desc id="fig-mos-desc">P 型衬底上制作 N+ 源区与漏区，栅极经极薄氧化层覆盖在源漏之间的沟道上方；栅压超过阈值时在表面形成反型层，连通源漏。</desc>
+                <rect width="760" height="320" fill="#f8fbf9"/>
+                <rect x="60" y="150" width="640" height="120" fill="#fde8e8" stroke="#f3b0b0"/>
+                <text x="120" y="258" font-size="14" fill="#7f1d1d">P 型衬底（体 / Body）</text>
+                <rect x="100" y="150" width="90" height="44" fill="#bfdbfe" stroke="#60a5fa"/>
+                <rect x="570" y="150" width="90" height="44" fill="#bfdbfe" stroke="#60a5fa"/>
+                <text x="145" y="178" text-anchor="middle" font-size="15">N+</text>
+                <text x="615" y="178" text-anchor="middle" font-size="15">N+</text>
+                <rect x="270" y="138" width="220" height="12" fill="#fde68a" stroke="#f59e0b"/>
+                <rect x="270" y="98" width="220" height="40" fill="#cbd5e1" stroke="#94a3b8"/>
+                <text x="380" y="124" text-anchor="middle" font-size="15">栅极（多晶硅 / 金属）</text>
+                <line x1="270" y1="152" x2="490" y2="152" stroke="#1d4ed8" stroke-width="4" stroke-dasharray="8 5"/>
+                <text x="380" y="206" text-anchor="middle" font-size="14" fill="#1d4ed8">反型层（电子沟道，V_GS &gt; V_TH 时形成）</text>
+                <g font-size="15" fill="#334155" text-anchor="middle">
+                    <text x="145" y="132">源极 S</text><text x="380" y="86">栅极 G</text><text x="615" y="132">漏极 D</text>
+                </g>
+                <line x1="145" y1="136" x2="145" y2="150" stroke="#334155"/>
+                <line x1="380" y1="90" x2="380" y2="98" stroke="#334155"/>
+                <line x1="615" y1="136" x2="615" y2="150" stroke="#334155"/>
+                <text x="270" y="300" font-size="13" fill="#475569">栅氧化层（薄层，承担场效应，并非电极）</text>
+            </svg>
+            <figcaption>NMOS 以 P 型衬底为体，源、漏为 N+ 区。栅极与衬底之间的氧化层把栅极隔开，使栅压只能通过电场“隔着”控制表面反型，从而在源漏之间形成可开关的电子沟道——这就是 MOS 场效应的核心。</figcaption>
+        </figure>
+
+        <h3>沟道的形成</h3>
 
         <p>当V<sub>GS</sub>（栅源电压）超过阈值电压V<sub>TH</sub>时，栅氧化层下方的半导体表面发生反型，形成导电沟道，将源极和漏极连接起来。此时如果在源漏之间施加电压V<sub>DS</sub>，就会产生从漏到源的电流I<sub>D</sub>。</p>
 
@@ -74,9 +112,9 @@
             <strong>记住这个类比：</strong>MOSFET就像一根水龙头水管。栅极电压是"旋钮"——你拧到一定程度（超过V<sub>TH</sub>），水开始流；拧得越大，水流越粗（电流越大）。但水能流多快还受到"水管粗细"（沟道宽度W）和"水龙头到出水口的水压差"（V<sub>DS</sub>）的限制。这个类比不是完美的，但对于初学者理解MOSFET的"压控"特性已经足够。
         </div>
 
-        <h3>3.2 电流-电压特性</h3>
+        <h2>3.2 电流-电压特性</h2>
 
-        <h4>线性区与饱和区</h4>
+        <h3>线性区与饱和区</h3>
 
         <p>MOSFET的I-V特性可以分为三个区域——截止区、线性区和饱和区：</p>
 
@@ -105,7 +143,20 @@
   λ       = 沟道长度调制系数（饱和区的有限输出电阻）
   (1 + λ·V_DS) = 沟道长度调制修正项</code></pre>
 
-        <h4>跨导与输出电阻</h4>
+        <div class="math-equation" role="group" aria-label="饱和区漏电流方程">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="饱和区漏电流方程，可横向滚动">
+                <math display="block" aria-label="I_D 等于二分之一 μ C_ox 乘 W/L 乘 (V_GS 减 V_TH) 的平方 乘 (1 加 λ V_DS)">
+                    <mrow>
+                        <msub><mi>I</mi><mi>D</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>μ</mi><msub><mi>C</mi><mrow><mi>o</mi><mi>x</mi></mrow></msub><mfrac><mi>W</mi><mi>L</mi></mfrac>
+                        <msup><mrow><mo>(</mo><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup>
+                        <mrow><mo>(</mo><mn>1</mn><mo>+</mo><mi>λ</mi><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>)</mo></mrow>
+                    </mrow>
+                </math>
+            </div>
+            <p>上式为饱和区形式；线性区将平方项换为 <math class="math-inline" aria-label="(V_GS 减 V_TH) V_DS 减二分之一 V_DS 平方"><mrow><mo>(</mo><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mo>)</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow></msub><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msubsup><mi>V</mi><mrow><mi>D</mi><mi>S</mi></mrow><mn>2</mn></msubsup></mrow></math> 即可，与上方代码块一致。</p>
+        </div>
+
+        <h3>跨导与输出电阻</h3>
 
         <p>两个对于电路设计非常重要的参数：</p>
 
@@ -116,23 +167,35 @@
 
         <p>对于模拟IC设计师来说，g<sub>m</sub>和r<sub>o</sub>的乘积——<strong>本征增益</strong>（intrinsic gain）A<sub>v</sub> = g<sub>m</sub> · r<sub>o</sub>——是衡量一个晶体管放大能力的重要指标。在短沟道器件中，λ变大，r<sub>o</sub>下降，本征增益随之降低，这也是先进工艺对模拟设计越来越不友好的原因之一。</p>
 
-        <h3>3.3 亚阈值特性</h3>
+        <h2>3.3 亚阈值特性</h2>
 
         <p>你可能以为当V<sub>GS</sub> < V<sub>TH</sub>时，MOSFET就完全关断了，电流为零。真实情况远非如此——<strong>亚阈值区域</strong>（subthreshold region）是现代低功耗芯片设计中最重要的战场之一。</p>
 
-        <h4>亚阈值摆幅</h4>
+        <h3>亚阈值摆幅</h3>
 
         <p>当V<sub>GS</sub>低于V<sub>TH</sub>时，MOSFET并没有完全关闭，而是存在一个指数衰减的"亚阈值电流"（也叫弱反型电流）。这个电流近似为：</p>
 
-        <p>I<sub>D,sub</sub> ∝ e<sup>q·(V<sub>GS</sub> - V<sub>TH</sub>) / (n·kT)</sup></p>
+        <p>这个电流近似为 <math class="math-inline" aria-label="I 下标 D,sub 正比于 e 的 q 乘 (V_GS 减 V_TH) 除以 n k T 次方"><msub><mi>I</mi><mrow><mi>D</mi><mo>,</mo><mi>sub</mi></mrow></msub><mo>∝</mo><msup><mi>e</mi><mfrac><mrow><mi>q</mi><mo>(</mo><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi>T</mi><mi>H</mi></mrow></msub><mo>)</mo></mrow><mrow><mi>n</mi><mi>k</mi><mi>T</mi></mrow></mfrac></msup></math>：栅压每降低一点，电流按指数下降。</p>
 
         <p>衡量亚阈值特性的关键指标是<strong>亚阈值摆幅SS</strong>（Subthreshold Swing），定义为使亚阈值电流变化10倍所需的栅压变化量：</p>
 
-        <p>SS = (∂log<sub>10</sub>(I<sub>D</sub>) / ∂V<sub>GS</sub>)<sup>−1</sup> = n · (kT/q) · ln(10) = n · 60mV (在300K时)</p>
+        <div class="math-equation" role="group" aria-label="亚阈值摆幅的定义">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="亚阈值摆幅公式，可横向滚动">
+                <math display="block" aria-label="SS 等于 (lg I_D 对 V_GS 的偏导) 的负一次方，等于 n 乘 kT 除以 q 乘 ln10，约等于 n 乘 60 毫伏每十倍">
+                    <mrow>
+                        <mi>SS</mi><mo>=</mo>
+                        <msup><mrow><mo>(</mo><mfrac><mrow><mo>∂</mo><mi>lg</mi><msub><mi>I</mi><mi>D</mi></msub></mrow><mrow><mo>∂</mo><msub><mi>V</mi><mrow><mi>G</mi><mi>S</mi></mrow></msub></mrow></mfrac><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup>
+                        <mo>=</mo><mi>n</mi><mfrac><mrow><mi>k</mi><mi>T</mi></mrow><mi>q</mi></mfrac><mi>ln</mi><mn>10</mn>
+                        <mo>≈</mo><mi>n</mi><mo>·</mo><mn>60</mn><mtext>mV/dec</mtext>
+                    </mrow>
+                </math>
+            </div>
+            <p>室温（300 K）下 <math class="math-inline" aria-label="kT 除以 q 约等于 25.9 毫伏"><mfrac><mrow><mi>k</mi><mi>T</mi></mrow><mi>q</mi></mfrac><mo>≈</mo><mn>25.9</mn><mtext>mV</mtext></math>，故 <math class="math-inline" aria-label="n 约等于 1 时 SS 约等于 60 毫伏每十倍"><mi>n</mi><mo>≈</mo><mn>1</mn></math> 时 SS 约为 60 mV/dec——这是室温下的物理极限。</p>
+        </div>
 
         <p>理想情况下，n ≈ 1，SS ≈ 60mV/dec —— 这是室温下的物理极限，无法突破（除非使用隧穿晶体管等新型器件）。实际器件中，n > 1，所以SS通常在70~100mV/dec之间。SS越小，晶体管开关越陡峭，关断特性越好，静态功耗越低。</p>
 
-        <h4>漏电流组成</h4>
+        <h3>漏电流组成</h3>
 
         <p>在深亚微米工艺中，晶体管的"关断"状态存在多种漏电流分量：</p>
 
@@ -147,7 +210,7 @@
             <strong>一个真实的5nm芯片设计教训：</strong>2022年参与的一个AI加速器项目，我们在5nm工艺节点下设计了一个大规模的近阈值计算阵列（near-threshold computing）。在仿真的"理想世界"里，整个阵列在0.5V供电下完美工作，功耗极低。但流片回来后，待机功耗比仿真值高了约30%。最后定位到的原因是：我们低估了亚阈值漏电的工艺角（process corner）分布——在FF（Fast-Fast）工艺角、125°C高温条件下，亚阈值漏电比典型条件下高了超过10倍。而我们的电源门控（power gating）策略没有充分考虑到这个极端情况。最终不得不通过增加电源门控晶体管的尺寸来修复——这又增加了面积。这件事的教训是：在先进工艺下，亚阈值漏电不是"小问题"，而是需要和时序、功耗一起作为<strong>一级设计约束</strong>来对待。
         </div>
 
-        <h3>3.4 短沟道效应</h3>
+        <h2>3.4 短沟道效应</h2>
 
         <p>当我们把MOSFET的沟道长度从几十微米缩小到几十纳米时，很多在长沟道模型中可以被忽略的效应变得不可忽视。这些统称为<strong>短沟道效应</strong>（Short Channel Effects, SCEs）。</p>
 
@@ -159,11 +222,34 @@
             <li><strong>穿通（Punchthrough）</strong>：当源极和漏极的耗尽层在沟道中"相遇"时，无论栅压如何，源漏之间都会存在大电流。这是晶体管的硬失效——通常通过增加沟道掺杂或使用halo/pocket注入来防止。</li>
         </ul>
 
-        <h3>3.5 FinFET与GAAFET</h3>
+        <h2>3.5 FinFET与GAAFET</h2>
 
         <p>当工艺节点进入20nm以下，平面MOSFET的短沟道效应变得无法控制——特别是亚阈值摆幅恶化、DIBL严重、漏电失控。产业界需要一个根本性的结构变革。</p>
 
-        <h4>FinFET的登场</h4>
+        <figure>
+            <svg role="img" aria-labelledby="fig-fin-title fig-fin-desc" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-fin-title">FinFET 与 GAAFET 的栅极包裹方式对比</title>
+                <desc id="fig-fin-desc">左侧 FinFET 的栅极从三面包裹竖立的鳍片；右侧 GAAFET 的栅极从四面完全包裹水平堆叠的纳米片，栅控能力更强。</desc>
+                <rect width="760" height="300" fill="#f8fbf9"/>
+                <rect x="60" y="220" width="280" height="28" fill="#e2e8f0" stroke="#cbd5e1"/>
+                <rect x="180" y="110" width="40" height="110" fill="#bfdbfe" stroke="#3b82f6"/>
+                <path d="M150 120 V230 H250 V120" fill="none" stroke="#f59e0b" stroke-width="6"/>
+                <text x="200" y="90" text-anchor="middle" font-size="15">FinFET</text>
+                <text x="200" y="282" text-anchor="middle" font-size="13" fill="#475569">栅极三面包裹鳍片（鳍宽离散）</text>
+                <rect x="420" y="220" width="280" height="28" fill="#e2e8f0" stroke="#cbd5e1"/>
+                <g stroke="#3b82f6" fill="#bfdbfe">
+                    <rect x="500" y="120" width="120" height="18" rx="9"/><rect x="500" y="152" width="120" height="18" rx="9"/><rect x="500" y="184" width="120" height="18" rx="9"/>
+                </g>
+                <g stroke="#f59e0b" fill="none" stroke-width="5">
+                    <rect x="492" y="112" width="136" height="34" rx="16"/><rect x="492" y="144" width="136" height="34" rx="16"/><rect x="492" y="176" width="136" height="34" rx="16"/>
+                </g>
+                <text x="560" y="90" text-anchor="middle" font-size="15">GAAFET（纳米片）</text>
+                <text x="560" y="282" text-anchor="middle" font-size="13" fill="#475569">栅极四面包裹纳米片（宽度可调）</text>
+            </svg>
+            <figcaption>包裹面积决定栅控能力：平面器件只有一面控制沟道，FinFET 增至三面，GAAFET 增至四面全包裹。包裹越充分，沟道中被源漏电场“侵蚀”的部分越小，因此亚阈值摆幅与 DIBL 依次改善，这也为本章 3.4 节所述短沟道效应提供了结构层面的缓解。</figcaption>
+        </figure>
+
+        <h3>FinFET的登场</h3>
 
         <p>2011年，Intel在22nm节点首次商用推出了<strong>FinFET</strong>（鳍式场效应晶体管），这是一个划时代的结构创新。与传统平面晶体管不同，FinFET的沟道从"水平躺倒"变成了"竖直站立"——一个形似鱼鳍（fin）的硅片从衬底上凸起，栅极从三面包裹这个鳍片（因此也称为Tri-gate晶体管）：</p>
 
@@ -174,7 +260,7 @@
             <li>每个"鳍"提供固定的驱动电流（约数百μA），设计师通过并联鳍数来调整驱动能力。</li>
         </ul>
 
-        <h4>GAAFET：下一代</h4>
+        <h3>GAAFET：下一代</h3>
 
         <p>FinFET在7nm和5nm节点继续演进，但到了3nm以下，FinFET也接近了物理极限——当鳍片之间的间距缩小到极致时，栅极对沟道的控制又开始减弱。产业界开始转向<strong>GAAFET</strong>（Gate-All-Around FET）：</p>
 
@@ -244,18 +330,18 @@
             <strong>一个值得思考的事实：</strong>从Intel 22nm的FinFET到Samsung 3nm的GAAFET，中间经历了11年。而平面MOSFET从1960年代到2011年用了将近50年。这说明先进工艺节点的迭代速度虽然在放缓，但结构创新的"大招"还在不断释放。如果你在2025-2026年设计芯片，大概率会用FinFET（7nm-5nm）或GAAFET（3nm-2nm），理解这些结构的物理原理对你的设计决策至关重要。
         </div>
 
-        <h3>3.6 本章小结</h3>
+        <h2>3.6 本章小结</h2>
 
         <p>这一章我们系统地梳理了MOSFET从结构到原理、从长沟道模型到短沟道效应、从平面器件到FinFET再到GAAFET的完整知识体系。你理解了为什么MOSFET是一个"压控电流源"，学会了I-V方程中每个符号的物理意义，看到了亚阈值漏电为什么成为先进工艺的头号敌人，也知道了为什么产业界会在20nm以下从平面转向三维晶体管结构。</p>
 
         <p>现在你握着这些知识，我们终于可以进入一个真正让人兴奋的部分——用这些东西搭建CMOS数字电路。下一章，我们将从最简单的<strong>CMOS反相器</strong>开始，学习如何用NMOS和PMOS组合在一起构建逻辑门，然后深入理解延迟、功耗和噪声容限——这些才是芯片设计中每天都要面对的工程问题。</p>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="章节导航">
             <a href="02.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="04.html">下一章 →</a>
-        </div>
-    </div>
+        </nav>
+    </main>
 </div>
 </div>
 </body>

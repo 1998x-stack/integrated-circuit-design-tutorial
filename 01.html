@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第1章 集成电路概述</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html" class="active">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,18 +52,18 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第1章 集成电路概述</h2>
+        <h1>第1章 集成电路概述</h1>
 
         <p>大家好，我是你们的讲师。这堂课我们从集成电路——也就是我们常说的"芯片"——的起点讲起。在开始接触晶体管、逻辑门、Verilog、EDA工具这些东西之前，我认为最有价值的事情是先建立一张"全景地图"：芯片是怎么来的？整个产业是怎么运转的？一颗芯片从想法到量产到底要走多远的路？</p>
 
         <p>如果你是一张白纸，这张地图就是你未来所有知识的坐标系。如果你已经有一些经验，那这一章也能帮你把碎片化的认知串成一条线。好，让我们从七十多年前那个改变人类文明走向的发明开始。</p>
 
-        <h3>1.1 IC发展简史：从点接触晶体管到万亿晶体管芯片</h3>
+        <h2>1.1 IC发展简史：从点接触晶体管到万亿晶体管芯片</h2>
 
-        <h4>1947年——贝尔实验室的圣诞礼物</h4>
+        <h3>1947年——贝尔实验室的圣诞礼物</h3>
 
         <p>1947年12月16日，美国新泽西州默里山，贝尔实验室的两位物理学家——John Bardeen和Walter Brattain——在一块锗晶体上放置了一个金箔三角形，中间被小心翼翼地切了一道细缝，形成了两个极近但不相连的触点。当他们给这个装置加上电压时，他们观察到输出信号的功率竟然大于输入信号——<strong>世界上第一个点接触晶体管诞生了</strong>。</p>
 
@@ -64,7 +75,7 @@
             <strong>冷知识：</strong>Shockley半导体实验室选址在加州Palo Alto，仅仅是因为Shockley年迈的母亲住在那里。如果他母亲住在别处，我们今天熟知的那个叫"硅谷"的地方可能就不存在了。历史的偶然性，往往就是这样荒诞。
         </div>
 
-        <h4>1958-1959年——独立又巧合的两次IC发明</h4>
+        <h3>1958-1959年——独立又巧合的两次IC发明</h3>
 
         <p>晶体管诞生后，电子设备的可靠性大幅提升，但一个新的问题出现了：<strong>"连接之海"</strong>。在一块电路板上，你需要手动焊接晶体管、电阻、电容，再用导线连接它们。随着系统越来越复杂，连接成了瓶颈——成本、体积、可靠性都无法接受。</p>
 
@@ -153,11 +164,39 @@
             </tbody>
         </table>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-tc-title fig-tc-desc" viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-tc-title">晶体管数量随年份增长（对数刻度）</title>
+                <desc id="fig-tc-desc">摩尔定律的直观体现：从 1971 年 Intel 4004 的约 2300 个晶体管，到 2024 年 NVIDIA B200 的约 2080 亿个，纵轴为对数刻度。</desc>
+                <rect width="760" height="320" fill="#f8fbf9"/>
+                <line x1="50" y1="250" x2="720" y2="250" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="50" y1="40" x2="50" y2="250" stroke="#94a3b8" stroke-width="2"/>
+                <g fill="#3b82f6">
+                    <rect x="60" y="241" width="70" height="9"/>
+                    <rect x="170" y="188" width="70" height="62"/>
+                    <rect x="280" y="133" width="70" height="117"/>
+                    <rect x="390" y="98" width="70" height="152"/>
+                    <rect x="500" y="68" width="70" height="182"/>
+                    <rect x="610" y="40" width="70" height="210"/>
+                </g>
+                <g font-size="14" fill="#334155" text-anchor="middle">
+                    <text x="95" y="272">1971</text><text x="95" y="291">4004</text>
+                    <text x="205" y="272">1985</text><text x="205" y="291">386</text>
+                    <text x="315" y="272">2000</text><text x="315" y="291">P4</text>
+                    <text x="425" y="272">2011</text><text x="425" y="291">A5</text>
+                    <text x="535" y="272">2020</text><text x="535" y="291">M1</text>
+                    <text x="645" y="272">2024</text><text x="645" y="291">B200</text>
+                </g>
+                <text x="50" y="30" font-size="14" fill="#64748b">晶体管数（对数刻度）</text>
+            </svg>
+            <figcaption>按对数刻度重画本章上方里程碑表中的晶体管数量。条形高度对应数量级，因此“看起来很扁”的早期芯片与今天相差数个数量级——这正是摩尔定律指数增长的直观含义。数据取自本章里程碑表所列公开里程碑。</figcaption>
+        </figure>
+
         <p>从1个晶体管到2080亿个晶体管，从粗糙的锗块到指甲盖大小的4nm硅片——七十多年的发展，没有哪个行业经历过如此惊人的指数级增长。而这种增长，很大程度上归功于一个观察、一个定律：摩尔定律。</p>
 
-        <h3>1.2 摩尔定律与后摩尔时代</h3>
+        <h2>1.2 摩尔定律与后摩尔时代</h2>
 
-        <h4>摩尔定律：一个持续了半个世纪的预测</h4>
+        <h3>摩尔定律：一个持续了半个世纪的预测</h3>
 
         <p>1965年，Fairchild Semiconductor的研发总监Gordon Moore受邀为《Electronics》杂志撰写一篇关于集成电路未来的文章。在文章中，他基于当时仅有的五个数据点，做出一个大胆预测：<strong>每一美元能买到的集成电路性能，大约每18个月翻一番</strong>。后来这个观察被修正为"芯片上集成的晶体管数量每两年翻一番"，并被称为"摩尔定律"。</p>
 
@@ -183,7 +222,21 @@
 log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: MTr/mm²)
 这表示密度每两年翻一番——摩尔定律的数学本质。</code></pre>
 
-        <h4>Dennard缩放及其终结</h4>
+        <p>用公式表示，“每两年翻一番”就是下面这个倍增关系：</p>
+
+        <div class="math-equation" role="group" aria-label="摩尔定律的倍增形式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="摩尔定律公式，可横向滚动">
+                <math display="block" aria-label="N(t) 等于 N 零乘以 2 的 (t 减 t 零) 除以 T 次方">
+                    <mrow>
+                        <mi>N</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><msub><mi>N</mi><mn>0</mn></msub><mo>·</mo>
+                        <msup><mn>2</mn><mfrac><mrow><mi>t</mi><mo>−</mo><msub><mi>t</mi><mn>0</mn></msub></mrow><mi>T</mi></mfrac></msup>
+                    </mrow>
+                </math>
+            </div>
+            <p>其中 <math class="math-inline" aria-label="T 约等于 2 年"><mi>T</mi><mo>≈</mo><mn>2</mn><mtext>年</mtext></math> 为倍增周期，<math class="math-inline" aria-label="N 零"><msub><mi>N</mi><mn>0</mn></msub></math> 为起始年份的晶体管数。上方代码块里 <code>log</code> 形式的密度拟合式是<strong>教学示意</strong>，用于说明指数规律的大致形状，并非官方工艺参数。</p>
+        </div>
+
+        <h3>Dennard缩放及其终结</h3>
 
         <p>如果说摩尔定律描述的是"数量"，那么Dennard缩放（Dennard Scaling）描述的是"效能"。1974年，IBM的Robert Dennard（也是DRAM的发明人）提出：当晶体管尺寸缩小到原来的0.7倍时，面积减半、电容减小、电压降低——结果是<strong>功耗密度保持不变</strong>。这意味着每一代新工艺可以在不增加功耗的前提下倍增性能。</p>
 
@@ -195,7 +248,7 @@ log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: M
             <strong>一个直观的理解方式：</strong>如果把一个芯片的所有晶体管同时翻转，产生的热量足以在几微秒内把芯片熔化成铁水。这就是为什么芯片的绝大部分区域在绝大部分时间都是"暗硅"（dark silicon）——它们必须关掉，因为如果全部同时工作，热设计功耗（TDP）会完全失控。
         </div>
 
-        <h4>后摩尔时代：从几何缩放到"everything else"</h4>
+        <h3>后摩尔时代：从几何缩放到"everything else"</h3>
 
         <p>进入2020年代，传统的摩尔定律节奏明显放缓。台积电的3nm工艺相比5nm的密度提升大约只有1.3倍，而不是摩尔定律预测的2倍。行业的共识是：<strong>纯粹的几何缩放已经走到尽头</strong>。</p>
 
@@ -214,7 +267,7 @@ log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: M
             <strong>同学们请注意：</strong>τ定律是一个相对新的提法，不是所有教科书都会提到它。但这个概念对于理解2025-2026年的行业方向非常关键——在我们的课程中，第26章会专门深入讨论τ定律及其对EDA工具和设计方法论的深远影响。
         </div>
 
-        <h3>1.3 全球产业链分工：Fabless、Foundry与IDM</h3>
+        <h2>1.3 全球产业链分工：Fabless、Foundry与IDM</h2>
 
         <p>集成电路产业为什么会形成今天这样的分工模式？这要从1980年代说起。</p>
 
@@ -273,11 +326,39 @@ log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: M
 
         <p>整个全球半导体市场在2025年的规模约为6000亿美元以上，其中Fabless公司的总营收占比持续上升，超过了IDM模式——这标志着"设计"正在取代"制造"成为产业链的利润中心。这也是为什么我们看到越来越多的初创公司敢于"做芯片"——你不需要拥有自己的晶圆厂，只要有好想法，TSMC的大门对所有人敞开。</p>
 
-        <h3>1.4 芯片设计全流程概览</h3>
+        <h2>1.4 芯片设计全流程概览</h2>
 
         <p>好，地图画到这里，我们来回答一个核心问题：<strong>一颗芯片到底是怎么设计出来的？</strong></p>
 
         <p>经典的芯片设计流程（VLSI设计流程）可以大致分为以下几个阶段：</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-flow-title fig-flow-desc" viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-flow-title">数字芯片设计八个阶段的前后依赖</title>
+                <desc id="fig-flow-desc">从需求规格到签核流片，箭头表示阶段之间必须按顺序传递的结果：规格→架构→RTL→验证→综合→STA→物理设计→签核。</desc>
+                <rect width="760" height="260" fill="#f8fbf9"/>
+                <g fill="#d6f1eb" stroke="#147f80" stroke-width="2">
+                    <rect x="30" y="45" width="150" height="58" rx="12"/><rect x="210" y="45" width="150" height="58" rx="12"/><rect x="390" y="45" width="150" height="58" rx="12"/><rect x="570" y="45" width="150" height="58" rx="12"/>
+                    <rect x="30" y="155" width="150" height="58" rx="12"/><rect x="210" y="155" width="150" height="58" rx="12"/><rect x="390" y="155" width="150" height="58" rx="12"/><rect x="570" y="155" width="150" height="58" rx="12"/>
+                </g>
+                <g stroke="#147f80" stroke-width="4" fill="none">
+                    <path d="M180 74 H210"/><path d="M360 74 H390"/><path d="M540 74 H570"/>
+                    <path d="M645 103 V130 H105 V155"/>
+                    <path d="M180 184 H210"/><path d="M360 184 H390"/><path d="M540 184 H570"/>
+                </g>
+                <g font-size="16" fill="#203035" text-anchor="middle">
+                    <text x="105" y="70">需求规格</text><text x="105" y="92" font-size="13">Specification</text>
+                    <text x="285" y="70">架构设计</text><text x="285" y="92" font-size="13">Architecture</text>
+                    <text x="465" y="70">RTL 设计</text><text x="465" y="92" font-size="13">Verilog</text>
+                    <text x="645" y="70">功能验证</text><text x="645" y="92" font-size="13">Verification</text>
+                    <text x="105" y="180">逻辑综合</text><text x="105" y="202" font-size="13">Synthesis</text>
+                    <text x="285" y="180">时序分析</text><text x="285" y="202" font-size="13">STA</text>
+                    <text x="465" y="180">物理设计</text><text x="465" y="202" font-size="13">P&amp;R</text>
+                    <text x="645" y="180">签核流片</text><text x="645" y="202" font-size="13">Tape-out</text>
+                </g>
+            </svg>
+            <figcaption>八个阶段按“行为→结构→物理”逐层细化；每一阶段都以上一阶段的输出为输入，验证贯穿其中（图中为简化起见只保留了主链路）。</figcaption>
+        </figure>
 
         <ol>
             <li><strong>需求定义与规格说明（Specification）</strong>：芯片要做什么？性能指标是什么？功耗预算多少？接口协议有哪些？用自然语言或形式化语言写出芯片的"产品定义"。这是整颗芯片的"宪法"。</li>
@@ -298,7 +379,7 @@ log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: M
             <strong>关于EDA工具：</strong>可能会有人问，为什么不直接用AI自动设计芯片？在2025-2026年，AI确实正在改变EDA——Google的PRIME系统、NVIDIA的cuLitho、以及各种AI驱动的布局布线优化工具都在快速演进。但当前阶段，AI更像是"辅助"而非"替代"——它帮助设计师更快地收敛、更早地发现瓶颈，但芯片设计的基本流程架构在可预见的未来仍然会保持稳定。第26章我们会深入讨论这个话题。
         </div>
 
-        <h3>1.5 中国IC产业现状（2025）</h3>
+        <h2>1.5 中国IC产业现状（2025）</h2>
 
         <p>聊完了全球的图景，我们把视角拉回国内。中国集成电路产业在过去十年经历了飞速的发展，但也面临着复杂的挑战。</p>
 
@@ -321,7 +402,7 @@ log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: M
             <strong>说一个真实的"踩坑"故事：</strong>2018年我参与的一个AI加速器项目，团队花了14个月设计了一颗28nm的芯片，信心满满地送去流片。四个星期后拿到晶圆，第一个测试用例就不通过。最后定位到的问题——一个异步FIFO的跨时钟域同步器（CDC synchronizer）写错了，两个时钟域的握手逻辑在不常见的边界条件下出现了空指针（空读）。这个问题在RTL仿真中从来没有触发过，因为仿真时的时钟频率比实际慢太多，边界条件一直没有被覆盖到。那次流片失败直接损失了约300万人民币，项目延期了六个月。从那以后，我每做一个跨时钟域模块，都会额外写至少三个"最不可能发生"的边界测试用例。芯片设计的残酷之处就在于此：<strong>软件可以补丁，芯片只能重做</strong>。
         </div>
 
-        <h3>1.6 本章小结</h3>
+        <h2>1.6 本章小结</h2>
 
         <p>这一章我们完成了整个课程的"全景扫描"：我们从1947年贝尔实验室那个改变了人类命运的金箔三角形出发，走过了七十多年的IC发展史；我们理解了摩尔定律如何驱动了半个世纪的指数增长，以及在后摩尔时代，行业正在走向什么样的多维创新路径；我们俯瞰了Fabless、Foundry、IDM三种产业模式的博弈，以及2025年全球半导体产业链的基本格局；我们提前预览了芯片设计全流程——从Spec到Tape-out的八个步骤——这个流程将是本课程后半部分的骨架；最后，我们也坦率地审视了中国IC产业的现状、成绩和挑战。</p>
 
@@ -329,12 +410,12 @@ log(晶体管密度) ≈ 0.15 × (年份 - 1999) + 7.5 (log10 密度，单位: M
 
         <p>下一章见。</p>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="章节导航">
             <a href="javascript:void(0)">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="02.html">下一章 →</a>
-        </div>
-    </div>
+        </nav>
+    </main>
 </div>
 </div>
 </body>

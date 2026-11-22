@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第21章 存储器系统设计</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,18 +52,42 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第21章 存储器系统设计</h2>
+        <h1>第21章 存储器系统设计</h1>
 
         <p>大家好，我是你们的讲师。在SoC设计中，有一句老话叫"<strong>memory dominates</strong>"——存储器决定了芯片的面积、功耗和性能天花板。打开任何一颗现代SoC的版图，你会看到50%到70%的面积被各种存储单元（SRAM、DRAM controller PHY、片上Flash）占据。不管你的处理器核设计得多么巧妙，如果数据喂不到核里，一切都是白搭。</p>
 
         <p>这一章我们来系统学习存储器的设计——从最基本的SRAM位单元电路，到DRAM控制器的调度算法，再到NAND Flash的FTL（Flash Translation Layer）和新型存储器件。存储器的世界远比看起来要丰富，而且它可能是芯片架构中最能拉开设计水平差距的领域。</p>
 
-        <h3>21.1 存储器层次与类型</h3>
+        <h2>21.1 存储器层次与类型</h2>
 
         <p>经典的存储器层次金字塔从顶到底依次是：寄存器、L1缓存、L2缓存、L3缓存、主存（DRAM）、大容量存储（Flash/SSD）。越往顶层速度越快、容量越小、每比特成本越高。这个金字塔存在的根本原因是"<strong>存储墙</strong>"——处理器的速度（或者说每时钟周期能做多少计算）和DRAM的访问延迟（几十纳秒）之间的差距，已经达到了几个数量级。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-hier-title fig-hier-desc" viewBox="0 0 620 340" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-hier-title">存储器层次金字塔</title>
+                <desc id="fig-hier-desc">自顶向下依次为寄存器、L1/L2/L3 缓存、主存 DRAM、Flash/SSD；越往上速度越快、容量越小、单位成本越高。</desc>
+                <rect width="620" height="340" fill="#f8fbf9"/>
+                <defs>
+                    <marker id="hier-up" markerWidth="10" markerHeight="10" refX="5" refY="8" orient="auto"><path d="M0 8 L5 0 L10 8 z" fill="#b45309"/></marker>
+                </defs>
+                <rect x="250" y="30" width="120" height="52" rx="6" fill="#d6f1eb" stroke="#147f80"/>
+                <text x="310" y="61" text-anchor="middle" font-size="14">寄存器</text>
+                <rect x="195" y="92" width="230" height="52" rx="6" fill="#ffecd9" stroke="#d06d4d"/>
+                <text x="310" y="123" text-anchor="middle" font-size="14">L1 / L2 / L3 缓存</text>
+                <rect x="135" y="154" width="350" height="52" rx="6" fill="#ebe5ff" stroke="#7461ba"/>
+                <text x="310" y="185" text-anchor="middle" font-size="14">主存 DRAM</text>
+                <rect x="75" y="216" width="470" height="52" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+                <text x="310" y="247" text-anchor="middle" font-size="14">Flash / SSD（大容量存储）</text>
+                <line x1="45" y1="295" x2="45" y2="45" stroke="#b45309" stroke-width="2" marker-end="url(#hier-up)"/>
+                <text x="45" y="30" text-anchor="middle" font-size="12" fill="#b45309">快 / 贵</text>
+                <line x1="580" y1="45" x2="580" y2="295" stroke="#1d4ed8" stroke-width="2" marker-end="url(#hier-up)"/>
+                <text x="580" y="30" text-anchor="middle" font-size="12" fill="#1d4ed8">大 / 廉</text>
+            </svg>
+            <figcaption>层次结构存在的根本原因是存储墙：寄存器与缓存用 SRAM 换速度，主存用 DRAM 换容量，大容量存储用 Flash 换非易失性与单位成本。越靠近 CPU 的层级越快也越贵，因此容量最小——这正是各级缓存存在的经济学原因。</figcaption>
+        </figure>
 
         <p>从半导体器件的角度，主流的存储技术包括：</p>
 
@@ -63,11 +98,11 @@
             <li><strong>新型非易失性存储（NVM）</strong>：MRAM、RRAM、PCRAM、FeRAM——各种新技术，试图在SRAM的速度和Flash的密度之间找到平衡点。</li>
         </ul>
 
-        <h3>21.2 SRAM设计</h3>
+        <h2>21.2 SRAM设计</h2>
 
         <p>SRAM是SoC内部最重要的片上存储元件。理解SRAM的设计是芯片设计的基本功。</p>
 
-        <h4>6T SRAM单元</h4>
+        <h3>6T SRAM单元</h3>
 
         <p>经典的6T SRAM单元由6个NMOS/PMOS晶体管组成：两个交叉耦合的反相器（4个晶体管构成一个正反馈锁存器）加两个存取管（access transistor，导通时把位线连接到存储节点）。</p>
 
@@ -77,7 +112,35 @@
 
         <p>SRAM设计中最关键的指标之一是<strong>静态噪声容限（Static Noise Margin，SNM）</strong>——衡量SRAM单元在存在噪声和工艺偏差时保持数据稳定性的能力。SNM在先进工艺节点下是一个持续缩小的设计瓶颈。当工艺进入5nm以下时，Vmin（最小工作电压）的降低受到了SRAM SNM的严重制约——这就是为什么你的SoC在核心电压降低时，SRAM阵列往往是第一个出问题的模块。</p>
 
-        <h4>SRAM架构</h4>
+        <h3>SRAM架构</h3>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-sram-title fig-sram-desc" viewBox="0 0 620 340" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-sram-title">6T SRAM 单元结构</title>
+                <desc id="fig-sram-desc">两个存取管由字线 WL 控制，把存储节点 Q 与 QB 分别接到互补位线 BL 与 BLB；中间两个交叉耦合反相器构成锁存环，保持数据。</desc>
+                <rect width="620" height="340" fill="#f8fbf9"/>
+                <line x1="120" y1="55" x2="520" y2="55" stroke="#334155" stroke-width="3"/>
+                <text x="540" y="60" font-size="14">WL</text>
+                <line x1="100" y1="90" x2="100" y2="300" stroke="#1d4ed8" stroke-width="3"/>
+                <text x="100" y="322" text-anchor="middle" font-size="14" fill="#1d4ed8">BL</text>
+                <line x1="520" y1="90" x2="520" y2="300" stroke="#1d4ed8" stroke-width="3"/>
+                <text x="520" y="322" text-anchor="middle" font-size="14" fill="#1d4ed8">BLB</text>
+                <rect x="140" y="150" width="70" height="60" rx="8" fill="#bfdbfe" stroke="#3b82f6"/>
+                <text x="175" y="186" text-anchor="middle" font-size="13">存取管</text>
+                <rect x="410" y="150" width="70" height="60" rx="8" fill="#bfdbfe" stroke="#3b82f6"/>
+                <text x="445" y="186" text-anchor="middle" font-size="13">存取管</text>
+                <line x1="100" y1="180" x2="140" y2="180" stroke="#1d4ed8" stroke-width="3"/>
+                <line x1="480" y1="180" x2="520" y2="180" stroke="#1d4ed8" stroke-width="3"/>
+                <line x1="175" y1="150" x2="175" y2="55" stroke="#334155" stroke-width="2"/>
+                <line x1="445" y1="150" x2="445" y2="55" stroke="#334155" stroke-width="2"/>
+                <rect x="210" y="130" width="200" height="100" rx="12" fill="#ebe5ff" stroke="#7461ba"/>
+                <text x="310" y="172" text-anchor="middle" font-size="14">交叉耦合反相器</text>
+                <text x="310" y="196" text-anchor="middle" font-size="12" fill="#5b21b6">（4 管锁定 0 / 1）</text>
+                <text x="205" y="128" text-anchor="end" font-size="13" fill="#7461ba">Q</text>
+                <text x="415" y="128" font-size="13" fill="#7461ba">QB</text>
+            </svg>
+            <figcaption>6T = 4 管锁存环 + 2 管存取控制。读时先预充 BL/BLB，再抬 WL，由感测放大器放大两根位线上的微小压差；写时把一对位线强拉到相反电平再抬 WL，覆写锁存环。因为单元靠正反馈静态保持电平，所以叫 Static RAM，但这也使它在低压下受静态噪声容限约束。</figcaption>
+        </figure>
 
         <p>一个完整的SRAM宏（macro）不止有存储单元阵列，还包括：</p>
 
@@ -88,15 +151,15 @@
             <li><strong>自定时电路（Self-timing）</strong>：SRAM的关键路径由自定时电路控制——字线脉冲的宽度、感测放大器的使能时间、预充电的时机，都是由一个"仿真位线"（dummy bitline）和"仿真字线"（dummy wordline）组成的自定时环路产生的。这保证了SRAM在不同工艺角、电压和温度下都能可靠工作。</li>
         </ul>
 
-        <h3>21.3 DRAM与控制器</h3>
+        <h2>21.3 DRAM与控制器</h2>
 
-        <h4>DRAM单元与架构</h4>
+        <h3>DRAM单元与架构</h3>
 
         <p>DRAM单元是"1T1C"——一个存取晶体管加一个存储电容。电荷存储在电容中，但电容会逐渐漏电，所以DRAM必须<strong>定期刷新</strong>（refresh）——每64ms（DDR4/DDR5的标准）刷新所有行一次。刷新操作把每一行读到感测放大器再写回去，相当于"充电"。</p>
 
         <p>DRAM阵列被组织成<strong>bank</strong>——每个bank内部是一个二维的行/列阵列。访问DRAM需要先用<strong>ACTIVATE</strong>命令打开一个行（row），把整行数据读到感测放大器（row buffer）中，然后用<strong>READ/WRITE</strong>命令从行缓冲区中读写指定的列。如果需要操作另一行，必须先<strong>PRECHARGE</strong>关闭当前行。</p>
 
-        <h4>DDR4/DDR5/LPDDR5</h4>
+        <h3>DDR4/DDR5/LPDDR5</h3>
 
         <p>DDR（Double Data Rate）同步DRAM的标准在不断演进：</p>
 
@@ -134,7 +197,16 @@
 // 有效带宽 ≈ 51.2 GB/s × (1 - 0.3) × (1 - 0.02)
 //          ≈ 51.2 × 0.7 × 0.98 ≈ 35.1 GB/s</code></pre>
 
-        <h4>DRAM控制器设计</h4>
+        <div class="math-equation" role="group" aria-label="DDR 带宽与延迟计算">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="DDR 带宽公式，可横向滚动">
+                <math display="block" aria-label="峰值带宽 BW 等于数据率 DR 乘位宽 W 除以 8">
+                    <mrow><mi>BW</mi><mo>=</mo><mfrac><mrow><mi>DR</mi><mo>·</mo><mi>W</mi></mrow><mn>8</mn></mfrac></mrow>
+                </math>
+            </div>
+            <p>随机读延迟则是各时序参数之和：<math class="math-inline" aria-label="T 等于 (t_RCD 加 t_CL) 乘 t_CK"><mrow><mi>T</mi><mo>=</mo><mo>(</mo><msub><mi>t</mi><mrow><mi>R</mi><mi>C</mi><mi>D</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>C</mi><mi>L</mi></mrow></msub><mo>)</mo><mo>·</mo><msub><mi>t</mi><mrow><mi>C</mi><mi>K</mi></mrow></msub></mrow></math>。这两个公式与上方代码块中的数值例子一一对应：带宽看峰值，延迟看时序参数。</p>
+        </div>
+
+        <h3>DRAM控制器设计</h3>
 
         <p>DRAM控制器是SoC中最重要的"系统调度员"。好的控制器可以让有效带宽达到理论峰值的80-90%，差的可能只有50-60%。控制器的核心功能：</p>
 
@@ -146,7 +218,7 @@
 
         <p>还有一个特别值得一提的技术是<strong>HBM（High Bandwidth Memory）</strong>。HBM通过硅通孔（TSV）把多个DRAM die堆叠在一起，和SoC封装在同一基板上，提供极宽的位宽（1024位）和极高的带宽（HBM3可达819 GB/s）。HBM是AI训练芯片（如NVIDIA H100/B200）和高端HPC芯片的首选内存方案。</p>
 
-        <h3>21.4 NAND Flash与SSD</h3>
+        <h2>21.4 NAND Flash与SSD</h2>
 
         <p>Flash是非易失性存储（掉电不丢失数据）的绝对主流。NAND Flash有两种核心单元结构：</p>
 
@@ -167,7 +239,7 @@
             <li><strong>垃圾回收（Garbage Collection）</strong>：Flash不能覆写——必须先擦除（erase）整个块才能重写。GC负责把有效数据搬出来、擦除无效块。</li>
         </ul>
 
-        <h3>21.5 新型存储器</h3>
+        <h2>21.5 新型存储器</h2>
 
         <p>SRAM太贵、DRAM需要刷新、Flash太慢——有没有一种"黄金存储"能同时兼顾速度、密度和持久性？答案是：还没有完美的方案，但各种新型存储技术正在逼近：</p>
 
@@ -259,12 +331,12 @@
 
         <p>这一章我们走过了存储器设计的全图谱——从每个SoC中最基本的SRAM单元设计，到DRAM控制器的复杂调度算法，再到NAND Flash和新型非易失存储技术。理解存储器的物理特性和设计约束，是做出高性能SoC架构决策的基础。但数据最终不光要"存"，还要"传出去"——下一章我们要讨论的<strong>高速接口设计</strong>，将深入到SerDes、CDR、PCIe、DDR PHY这些与外部世界通信的关键技术。我们下一章见。</p>
 
-        <div class="footer-nav">
+        <nav class="footer-nav" aria-label="章节导航">
             <a href="20.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="22.html">下一章 →</a>
-        </div>
-    </div>
+        </nav>
+    </main>
 </div>
 </div>
 </body>

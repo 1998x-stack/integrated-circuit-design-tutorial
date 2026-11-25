@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第11章 功能验证方法学</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第11章 功能验证方法学</h2>
+        <h1>第11章 功能验证方法学</h1>
 
         <p>大家好，我是你们的讲师。我们花了好几章学习怎么设计、综合、做时序分析——但这一切都基于一个前提：<strong>你的设计在功能上是正确的</strong>。如果功能错了，时序做再好也没用（而且你会浪费一次珍贵的流片机会）。功能验证就是回答这个问题：你设计出来的电路，做的是不是你想要它做的事？</p>
 
         <p>有一个行业统计数据可能让你吃惊：在一个典型的芯片项目中，<strong>验证工程师的数量通常是设计师的1.5-2倍</strong>，验证消耗的项目时间往往占到总开发周期的50-70%。一颗复杂的SoC芯片可能需要写超过10万行的testbench代码——比RTL代码还多。为什么验证这么"贵"？因为芯片不是软件——你不能在交付给客户之后打补丁。一次功能上的遗漏（verification escape）可能意味着数百万美元的损失。这一章，我们将系统性地学习现代芯片验证方法学。</p>
 
-        <h3>11.1 验证层次与计划</h3>
+        <h2>11.1 验证层次与计划</h2>
 
         <p>功能验证不是"写几个test case跑一跑"那么简单。它有一套完整的层次结构和方法论。</p>
 
@@ -61,6 +72,27 @@
             <li><strong>芯片级验证（Chip-level Verification）</strong>：整个芯片的所有模块一起仿真。这一层运行最慢（仿真速度可能只有模块级的1/100），但能发现集成阶段的错误——比如地址映射冲突、跨时钟域同步遗漏、全局复位时序问题。</li>
             <li><strong>系统级验证（System-level Verification）</strong>：把芯片放在板级系统中仿真，通常需要跑操作系统或应用程序。这一层可以看到芯片在实际场景中的表现。</li>
         </ul>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-pyr-title fig-pyr-desc" viewBox="0 0 560 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pyr-title">验证金字塔的四层</title>
+                <desc id="fig-pyr-desc">从下到上依次为模块级、子系统级、芯片级、系统级验证；越往上集成度越高、仿真越慢、发现问题的代价越大。</desc>
+                <rect width="560" height="320" fill="#f8fbf9"/>
+                <polygon points="40,300 520,300 472,232 88,232" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+                <polygon points="88,232 472,232 424,164 136,164" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                <polygon points="136,164 424,164 376,96 184,96" fill="#ffecd9" stroke="#d06d4d" stroke-width="2"/>
+                <polygon points="184,96 376,96 328,28 232,28" fill="#ebe5ff" stroke="#7461ba" stroke-width="2"/>
+                <g font-size="14" text-anchor="middle" fill="#1f2937">
+                    <text x="280" y="272">模块级验证</text>
+                    <text x="280" y="204">子系统级验证</text>
+                    <text x="280" y="136">芯片级验证</text>
+                    <text x="280" y="68">系统级验证</text>
+                </g>
+                <text x="536" y="270" font-size="12" fill="#53676d" text-anchor="end">快</text>
+                <text x="336" y="44" font-size="12" fill="#53676d">慢</text>
+            </svg>
+            <figcaption>验证金字塔：底层模块级验证跑得最快、覆盖率最易收敛；往上集成度提高，能发现集成/跨时钟域/全局复位等“整体”问题，但仿真变慢、暴露问题也越晚。实践中四层并行推进，而非依次做完。</figcaption>
+        </figure>
 
         <p>在项目开始之前，验证团队会编写一份<strong>验证计划（Verification Plan）</strong>——这是整个验证工作的"宪法"。一份好的验证计划包括：</p>
         <ul>
@@ -73,7 +105,7 @@
 
         <p>在验证策略的选择上，现代项目通常依赖<strong>约束随机验证（Constrained Random Verification, CRV）</strong>——用随机激励把DUT（Design Under Test）的所有可能状态"撞"一遍，而不是手动编写每个测试用例。</p>
 
-        <h3>11.2 UVM架构</h3>
+        <h2>11.2 UVM架构</h2>
 
         <p><strong>UVM（Universal Verification Methodology）</strong>是当今业界标准的SystemVerilog验证方法学。它提供了一套可复用的验证组件框架，让你的testbench像搭积木一样组织起来。</p>
 
@@ -87,6 +119,49 @@
             <li><strong>sequencer</strong>：管理sequence的生成和发送顺序。</li>
             <li><strong>sequence</strong>：定义具体的激励模式——可以是随机约束的，也可以是定向的。</li>
         </ul>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-uvm-title fig-uvm-desc" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-uvm-title">UVM 组件的层次结构</title>
+                <desc id="fig-uvm-desc">test 在最顶，下含 env；env 包含 agent、scoreboard 和覆盖率收集；agent 封装 driver、sequencer、monitor，driver 与 monitor 分别与 DUT 接口相连。</desc>
+                <rect width="640" height="320" fill="#f8fbf9"/>
+                <g stroke="#94a3b8" stroke-width="2" fill="none">
+                    <line x1="320" y1="50" x2="320" y2="76"/>
+                    <line x1="320" y1="110" x2="320" y2="128"/><line x1="320" y1="128" x2="170" y2="128"/><line x1="170" y1="128" x2="170" y2="146"/>
+                    <line x1="320" y1="128" x2="470" y2="128"/><line x1="470" y1="128" x2="470" y2="146"/>
+                    <line x1="170" y1="180" x2="170" y2="208"/><line x1="170" y1="208" x2="75" y2="208"/><line x1="75" y1="208" x2="75" y2="226"/>
+                    <line x1="170" y1="208" x2="200" y2="208"/><line x1="200" y1="208" x2="200" y2="226"/>
+                    <line x1="170" y1="208" x2="325" y2="208"/><line x1="325" y1="208" x2="325" y2="226"/>
+                    <line x1="325" y1="260" x2="325" y2="286"/><line x1="325" y1="286" x2="545" y2="286"/><line x1="545" y1="286" x2="545" y2="260"/>
+                    <line x1="75" y1="260" x2="75" y2="286"/><line x1="75" y1="286" x2="140" y2="286"/><line x1="140" y1="286" x2="140" y2="260"/>
+                </g>
+                <g fill="#ebe5ff" stroke="#7461ba" stroke-width="2">
+                    <rect x="250" y="16" width="140" height="34" rx="8"/>
+                    <rect x="250" y="76" width="140" height="34" rx="8"/>
+                </g>
+                <g fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2">
+                    <rect x="110" y="146" width="120" height="34" rx="8"/>
+                    <rect x="260" y="146" width="120" height="34" rx="8"/>
+                    <rect x="410" y="146" width="120" height="34" rx="8"/>
+                    <rect x="20" y="226" width="110" height="34" rx="8"/>
+                    <rect x="145" y="226" width="110" height="34" rx="8"/>
+                    <rect x="270" y="226" width="110" height="34" rx="8"/>
+                </g>
+                <rect x="470" y="226" width="120" height="34" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+                <g font-size="12" fill="#1f2937" text-anchor="middle">
+                    <text x="320" y="38">test</text>
+                    <text x="320" y="98">env</text>
+                    <text x="170" y="168">agent</text>
+                    <text x="320" y="168">scoreboard</text>
+                    <text x="470" y="168">coverage</text>
+                    <text x="75" y="248">driver</text>
+                    <text x="200" y="248">sequencer</text>
+                    <text x="325" y="248">monitor</text>
+                    <text x="530" y="248">DUT</text>
+                </g>
+            </svg>
+            <figcaption>UVM 的容器层次（依据本节正文）：test 配置并启动环境；env 聚合 agent、scoreboard 与覆盖率收集；agent 把 driver、sequencer、monitor 封装在一起。driver 与 monitor 分别与 DUT 接口相连，transaction 通过 TLM 端口在组件间传递。</figcaption>
+        </figure>
 
         <p>UVM通过<strong>TLM（Transaction-Level Modeling）</strong>端口在各组件之间传递transaction对象。通信方式有put/get、port/export、analysis port/fifo等。</p>
 
@@ -187,9 +262,17 @@ endclass</code></pre>
 
         <p>这个示例展示了UVM的核心思想：<strong>数据生成（sequence）与数据驱动（driver）分离</strong>。你可以在sequence中写各种复杂的请求模式，而driver只负责把它变成信号级协议——两者通过sequencer和TLM端口解耦。这让你可以复用driver来测试不同的场景，只需写新的sequence即可。</p>
 
-        <h3>11.3 覆盖率驱动验证</h3>
+        <h2>11.3 覆盖率驱动验证</h2>
 
         <p>你怎么知道验证"够了"？答案是：<strong>看覆盖率</strong>。</p>
+
+        <div class="math-equation" role="group" aria-label="覆盖率定义式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="覆盖率定义式，可横向滚动">
+                <math display="block" aria-label="覆盖率等于已覆盖项数除以总项数乘 100%">
+                    <mrow><mtext>Coverage</mtext><mo>=</mo><mfrac><mtext>covered</mtext><mtext>total</mtext></mfrac><mo>×</mo><mn>100</mn><mo>%</mo></mrow>
+                </math>
+            </div>
+        </div>
 
         <p><strong>代码覆盖率（Code Coverage）</strong>由仿真工具自动收集，包括：</p>
         <ul>
@@ -218,7 +301,36 @@ endgroup</code></pre>
 
         <p>覆盖率驱动的验证流程是：大量运行随机仿真 → 收集覆盖率 → 分析未覆盖的"hole" → 写定向测试或调整约束来覆盖这些hole → 重复直到所有覆盖目标达到关门标准（通常代码覆盖率要求95%+，功能覆盖率要求100%）。</p>
 
-        <h3>11.4 断言与形式验证</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-cov-title fig-cov-desc" viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-cov-title">覆盖率驱动验证的闭环</title>
+                <desc id="fig-cov-desc">大量跑随机仿真后收集覆盖率，分析未覆盖的 hole，再写定向测试或调整约束，然后回到随机仿真，如此循环直到达标。</desc>
+                <rect width="560" height="340" fill="#f8fbf9"/>
+                <g fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2">
+                    <rect x="50" y="40" width="190" height="56" rx="10"/>
+                    <rect x="320" y="40" width="190" height="56" rx="10"/>
+                    <rect x="320" y="240" width="190" height="56" rx="10"/>
+                    <rect x="50" y="240" width="190" height="56" rx="10"/>
+                </g>
+                <g font-size="14" text-anchor="middle" fill="#0c4a6e">
+                    <text x="145" y="74">① 大量随机仿真</text>
+                    <text x="415" y="74">② 收集覆盖率</text>
+                    <text x="415" y="274">③ 分析未覆盖 hole</text>
+                    <text x="145" y="274">④ 定向测试/调约束</text>
+                </g>
+                <g stroke="#d06d4d" stroke-width="3.5" fill="#d06d4d">
+                    <line x1="240" y1="68" x2="316" y2="68"/><polygon points="316,62 328,68 316,74"/>
+                    <line x1="415" y1="96" x2="415" y2="236"/><polygon points="409,236 415,248 421,236"/>
+                    <line x1="320" y1="268" x2="244" y2="268"/><polygon points="244,262 232,268 244,274"/>
+                    <line x1="145" y1="240" x2="145" y2="100"/><polygon points="139,100 145,88 151,100"/>
+                </g>
+                <text x="280" y="180" text-anchor="middle" font-size="13" fill="#7f1d1d">循环直到关门</text>
+                <text x="280" y="202" text-anchor="middle" font-size="12" fill="#53676d">代码覆盖 ≥95% · 功能覆盖 =100%</text>
+            </svg>
+            <figcaption>覆盖率驱动验证是一个闭环（依据本节流程描述）：随机仿真扩大激励空间，覆盖率的“洞”反过来指引下一轮约束或定向测试。关门标准不是“跑完多少条测试”，而是覆盖率指标达标。</figcaption>
+        </figure>
+
+        <h2>11.4 断言与形式验证</h2>
 
         <p><strong>SVA（SystemVerilog Assertions）</strong>让你在RTL代码中嵌入"不可违反的规则"：</p>
 
@@ -243,7 +355,7 @@ assert_fifo_overflow: assert property (fifo_no_overflow);</code></pre>
             <strong>适用场景：</strong>形式验证最适合验证控制逻辑（状态机、仲裁器、握手协议），因为它们的状态空间相对有限。对于数据通路（乘法器、浮点单元），形式验证的求解时间会爆炸——需要用到更专门的等价性检查工具（Formal Equivalence Checking）。
         </div>
 
-        <h3>11.5 回归测试与CI</h3>
+        <h2>11.5 回归测试与CI</h2>
 
         <p>在项目后期，RTL代码会频繁修改（bug fix、ECO）——每次修改后，都需要重新运行所有测试来确保没有引入新的问题。这就是<strong>回归测试（Regression Testing）</strong>。</p>
 
@@ -319,7 +431,7 @@ assert_fifo_overflow: assert property (fifo_no_overflow);</code></pre>
             <a href="index.html">📖 返回目录</a>
             <a href="12.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

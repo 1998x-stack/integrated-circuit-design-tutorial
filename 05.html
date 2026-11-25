@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第5章 Verilog HDL入门</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,18 +52,18 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第5章 Verilog HDL入门</h2>
+        <h1>第5章 Verilog HDL入门</h1>
 
         <p>大家好，我是你们的讲师。之前几章我们从物理一路学到了电路——半导体物理 → MOS晶体管 → CMOS数字电路。现在我们面临一个重要的"范式转换"：从画电路图到写代码。</p>
 
         <p>你可能已经跃跃欲试——"终于到了可以写代码的部分了！"确实，对于很多同学来说，Verilog是他们进入IC设计的"第一道门"。但我要提醒你：Verilog不像C语言那样是"顺序执行"的，它是"并行执行"的硬件描述语言。这个思维转变是初学者遇到的最大障碍。我们从这一章开始，就要帮你跨过这道坎。</p>
 
-        <h3>5.1 Verilog语言基础</h3>
+        <h2>5.1 Verilog语言基础</h2>
 
-        <h4>历史与定位</h4>
+        <h3>历史与定位</h3>
 
         <p>Verilog诞生于1984年，由Gateway Design Automation公司开发。1990年，Cadence收购了Gateway，随后将Verilog推向开放标准。1995年，IEEE发布了Verilog的第一个正式标准——IEEE 1364-1995。后续的版本（2001、2005）增加了大量新特性，而SystemVerilog（IEEE 1800）则在Verilog的基础上增加了面向对象编程、断言（assertion）、覆盖率收集等高级验证特性。</p>
 
@@ -65,9 +76,33 @@
 
         <p>总的来说，如果你在中国或北美的数字IC设计公司工作，大概率用Verilog/SystemVerilog；如果你是做FPGA开发（尤其是Xilinx/AMD生态），两种语言都有广泛用户。</p>
 
-        <h4>模块结构</h4>
+        <h3>模块结构</h3>
 
         <p>Verilog的基本设计单元是<strong>模块（module）</strong>。一个模块可以描述一个门、一个加法器、一个CPU、甚至整个SoC——这就是硬件描述的"层次化"哲学。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-mod-title fig-mod-desc" viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-mod-title">Verilog 模块是一个带端口的黑盒</title>
+                <desc id="fig-mod-desc">左侧三条输入端口 clk、rst_n、en 进入模块方框，右侧一条 4 位输出端口 count 引出。</desc>
+                <rect width="560" height="260" fill="#f8fbf9"/>
+                <rect x="200" y="40" width="170" height="180" rx="14" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="3"/>
+                <text x="285" y="118" text-anchor="middle" font-size="20" fill="#0c4a6e">counter_4bit</text>
+                <text x="285" y="146" text-anchor="middle" font-size="13" fill="#0c4a6e">module … endmodule</text>
+                <g stroke="#334155" stroke-width="3">
+                    <line x1="40" y1="80" x2="200" y2="80"/>
+                    <line x1="40" y1="130" x2="200" y2="130"/>
+                    <line x1="40" y1="180" x2="200" y2="180"/>
+                    <line x1="370" y1="130" x2="520" y2="130"/>
+                </g>
+                <g font-size="15" fill="#0f172a">
+                    <text x="44" y="72">clk</text>
+                    <text x="44" y="122">rst_n</text>
+                    <text x="44" y="172">en</text>
+                    <text x="376" y="122">count [3:0]</text>
+                </g>
+            </svg>
+            <figcaption>模块把内部实现藏起来，只通过端口与外界相连：<code>clk</code>、<code>rst_n</code>、<code>en</code> 为输入，<code>count[3:0]</code> 为 4 位输出。端口方向用 <code>input</code>/<code>output</code>/<code>inout</code> 声明，实例化时建议按端口名连接（<code>.count(count)</code>）。</figcaption>
+        </figure>
 
         <pre><code>// 一个完整的Verilog模块示例：4位计数器 + Testbench
 
@@ -158,7 +193,17 @@ module tb_counter;
 
 endmodule</code></pre>
 
-        <h3>5.2 模块与端口</h3>
+        <p>上面 Testbench 用 <code>#5 clk = ~clk;</code> 每 5ns 翻转一次，因此时钟周期 <code>T = 10ns</code>。频率与周期互为倒数：</p>
+
+        <div class="math-equation" role="group" aria-label="时钟频率与周期关系">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="时钟频率公式，可横向滚动">
+                <math display="block" aria-label="f 等于 1 除以 T，等于 1 除以 10 纳秒，等于 100 兆赫兹">
+                    <mrow><mi>f</mi><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mn>10</mn><mtext>&#8201;ns</mtext></mrow></mfrac><mo>=</mo><mn>100</mn><mtext>&#8201;MHz</mtext></mrow>
+                </math>
+            </div>
+        </div>
+
+        <h2>5.2 模块与端口</h2>
 
         <p>Verilog的<strong>模块（module）</strong>定义以<code>module</code>关键字开始，以<code>endmodule</code>结束。模块的<strong>端口（port）</strong>定义了与外部环境的接口：</p>
 
@@ -187,11 +232,11 @@ endmodule
 counter #(.WIDTH(4)) u_cnt4 ( ... );  // 4位计数器
 counter #(.WIDTH(8)) u_cnt8 ( ... );  // 8位计数器</code></pre>
 
-        <h3>5.3 组合逻辑描述</h3>
+        <h2>5.3 组合逻辑描述</h2>
 
         <p>在Verilog中，有两种主要方式描述组合逻辑：</p>
 
-        <h4>assign语句（连续赋值）</h4>
+        <h3>assign语句（连续赋值）</h3>
 
         <p>连续赋值用于描述简单的组合逻辑——赋值语句右侧的信号变化时，左侧立即更新：</p>
 
@@ -200,7 +245,7 @@ assign carry = a & b;      // 与
 assign y = s ? a : b;      // 2选1多路选择器
 assign {cout, sum} = a + b + cin;  // 拼接操作</code></pre>
 
-        <h4>always块组合逻辑</h4>
+        <h3>always块组合逻辑</h3>
 
         <p>对于更复杂的组合逻辑，使用<code>always @(*)</code>或<code>always @(敏感信号列表)</code>块。注意：在组合逻辑的always块中，必须使用<strong>阻塞赋值（=）</strong>：</p>
 
@@ -215,7 +260,7 @@ always @(*) begin
     endcase
 end</code></pre>
 
-        <h4>阻塞赋值 vs 非阻塞赋值</h4>
+        <h3>阻塞赋值 vs 非阻塞赋值</h3>
 
         <p>这是Verilog初学者的头号陷阱——总结一下：</p>
 
@@ -260,7 +305,54 @@ end</code></pre>
             <strong>经典踩坑——"史上最常见的Verilog bug"：</strong>几乎每一个Verilog初学者都会踩到这个坑。想象你写了一个移位寄存器，在<code>always @(posedge clk)</code>块中错误地使用了阻塞赋值：<code>a = b; b = a;</code>——你期望的结果是a得到b的值、b得到a的值（交换），但实际上，由于阻塞赋值的顺序执行特性，<code>a = b</code>先执行（a已经变成了b），然后<code>b = a</code>执行（b变成了b，而不是原来的a）——两个寄存器都变成了b的值！正确的写法应该是用<code>a &lt;= b; b &lt;= a;</code>（用非阻塞赋值实现并行更新）。这个bug在仿真中非常痛苦——因为"逻辑看起来对，但行为不对"。记住这个黄金法则：<strong>时序逻辑用非阻塞赋值，组合逻辑用阻塞赋值，不要在同一个always块中混用两者。</strong>
         </div>
 
-        <h3>5.4 时序逻辑描述</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-nb-title fig-nb-desc" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-nb-title">阻塞与非阻塞赋值在同一时钟沿上的结果对比</title>
+                <desc id="fig-nb-desc">同一段交换代码：阻塞赋值让 a、b 都变成 b 的旧值；非阻塞赋值用旧值同时更新，实现真正的交换。</desc>
+                <rect width="640" height="250" fill="#f8fbf9"/>
+                <rect x="20" y="30" width="280" height="190" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+                <text x="160" y="60" text-anchor="middle" font-size="16" fill="#7f1d1d">阻塞：a = b; b = a;</text>
+                <text x="40" y="102" font-size="15" fill="#0f172a">时钟沿前：a = A,  b = B</text>
+                <text x="40" y="142" font-size="15" fill="#0f172a">时钟沿后：a = B,  b = B</text>
+                <text x="40" y="184" font-size="14" fill="#7f1d1d">a 先被覆盖，b 旧值丢失 → 两个都 = B</text>
+                <rect x="340" y="30" width="280" height="190" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+                <text x="480" y="60" text-anchor="middle" font-size="16" fill="#14532d">非阻塞：a &lt;= b; b &lt;= a;</text>
+                <text x="360" y="102" font-size="15" fill="#0f172a">时钟沿前：a = A,  b = B</text>
+                <text x="360" y="142" font-size="15" fill="#0f172a">时钟沿后：a = B,  b = A</text>
+                <text x="360" y="184" font-size="14" fill="#14532d">右侧都用旧值计算，再同时更新 → 交换</text>
+            </svg>
+            <figcaption>同一段交换代码，赋值方式决定行为（A、B 为时钟沿前的旧值）。阻塞赋值逐条立即生效；非阻塞赋值在时间步末尾统一更新，才是描述多个寄存器并行翻转的正确写法。这正是上文“史上最常见的 Verilog bug”的根源。</figcaption>
+        </figure>
+
+        <div class="tip" role="group" aria-label="赋值行为演示">
+            <p>动手试试：假设时钟沿前寄存器 <code>a = 1</code>、<code>b = 0</code>，用同一个交换逻辑走一个时钟沿，看看两个寄存器变成多少。点选赋值方式：</p>
+            <p>
+                <button type="button" data-style="blocking">用阻塞 a = b; b = a;</button>
+                <button type="button" data-style="nonblocking">用非阻塞 a &lt;= b; b &lt;= a;</button>
+            </p>
+            <p>结果：<output id="nb-a">a = 1</output> · <output id="nb-b">b = 0</output></p>
+            <script>
+            (function () {
+                var A = 1, B = 0;
+                var oa = document.getElementById('nb-a');
+                var ob = document.getElementById('nb-b');
+                document.querySelectorAll('[data-style]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var a, b;
+                        if (btn.getAttribute('data-style') === 'blocking') {
+                            a = B; b = B;   // a=b 先执行，a 的旧值已被覆盖
+                        } else {
+                            a = B; b = A;   // 两侧都取旧值，再同时更新
+                        }
+                        oa.textContent = 'a = ' + a;
+                        ob.textContent = 'b = ' + b;
+                    });
+                });
+            })();
+            </script>
+        </div>
+
+        <h2>5.4 时序逻辑描述</h2>
 
         <p>时序逻辑的核心是<code>always @(posedge clk)</code>或<code>always @(negedge clk)</code>——所有时序逻辑都使用非阻塞赋值（<=）：</p>
 
@@ -299,7 +391,7 @@ end</code></pre>
 
         <p>异步复位的优势是复位响应快（不需要等时钟沿），但缺点是复位信号需要在时钟域内做异步复位同步释放处理，否则可能导致亚稳态。同步复位没有亚稳态问题，但需要时钟工作才能复位——如果时钟停了，就复不了位。</p>
 
-        <h3>5.5 Testbench编写</h3>
+        <h2>5.5 Testbench编写</h2>
 
         <p>写RTL代码只是芯片设计工作的一部分——甚至不是最大的一部分。验证工程师的数量往往是设计师的1.5-2倍，而验证的第一步就是写<strong>testbench</strong>（测试平台）。</p>
 
@@ -324,7 +416,7 @@ end</code></pre>
 
         <p>更高级的验证方法学——如UVM（Universal Verification Methodology）、约束随机验证、功能覆盖率驱动验证——我们会在第11章（功能验证方法学）中详细讨论。</p>
 
-        <h3>5.6 本章小结</h3>
+        <h2>5.6 本章小结</h2>
 
         <p>这一章我们完成了从"画电路"到"写电路"的思维转换。你学习了Verilog的基本语法、模块与端口的定义方式、组合逻辑和时序逻辑的描述方法——包括阻塞与非阻塞赋值这个经典陷阱——以及如何编写一个简单的testbench来验证你的设计。</p>
 
@@ -335,7 +427,7 @@ end</code></pre>
             <a href="index.html">📖 返回目录</a>
             <a href="06.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第9章 逻辑综合</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第9章 逻辑综合</h2>
+        <h1>第9章 逻辑综合</h1>
 
         <p>大家好，我是你们的讲师。上一章我们写了RTL代码，但写出的Verilog还只是文本文件——要让它变成真正的电路，还需要一个关键的步骤：<strong>逻辑综合（Logic Synthesis）</strong>。</p>
 
         <p>如果把芯片设计比作建筑行业：RTL代码是建筑设计图纸，晶圆厂是施工队，那么逻辑综合就是"图纸到建材清单"的转换——你把一张画满了门窗、墙体、管线的图纸交给施工队，对方需要知道"要用多少块砖、多少根钢筋、多少袋水泥"。在芯片设计中，综合工具就是把RTL描述"翻译"成标准单元（standard cell）组成的门级网表。没有这一步，你的RTL代码就是一堆无法制造的文字。这一章，我们就来深入理解这个过程。</p>
 
-        <h3>9.1 综合基本流程</h3>
+        <h2>9.1 综合基本流程</h2>
 
         <p>逻辑综合的过程可以分为三个核心步骤：<strong>Translation（翻译）→ Optimization（优化）→ Mapping（映射）</strong>。这三个步骤由EDA工具（主要是Synopsys Design Compiler，或Cadence Genus）自动完成。</p>
 
@@ -59,6 +70,37 @@
             <li><strong>Optimization（优化）</strong>：工具对GTECH网表进行逻辑优化——化简布尔表达式、合并冗余逻辑、消除共享子表达式、重定时等。优化的目标是满足时序约束的前提下，最小化面积和功耗。这一步是综合工具的核心竞争力所在——同一段RTL代码，不同工具的优化质量可能差异很大。</li>
             <li><strong>Mapping（映射）</strong>：将优化后的逻辑网表映射到目标工艺库（target library）提供的标准单元上。标准单元库包含了INV、NAND、NOR、AOI、OAI、DFF、MUX等基本单元的多种尺寸/驱动强度版本。工具会根据面积、延迟、功耗的权衡选择最合适的单元。</li>
         </ul>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-flow-title fig-flow-desc" viewBox="0 0 760 180" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-flow-title">逻辑综合的三步流程</title>
+                <desc id="fig-flow-desc">RTL 源码先翻译为与工艺无关的 GTECH 网表，再经逻辑优化，最后映射到目标工艺库的标准单元，得到门级网表。</desc>
+                <rect width="760" height="180" fill="#f8fbf9"/>
+                <g font-size="14" text-anchor="middle">
+                    <rect x="16" y="55" width="120" height="70" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+                    <text x="76" y="85" fill="#14532d">RTL 源码</text><text x="76" y="107" fill="#14532d">.v</text>
+                    <rect x="176" y="55" width="120" height="70" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                    <text x="236" y="85" fill="#0c4a6e">Translation</text><text x="236" y="107" fill="#0c4a6e">GTECH 网表</text>
+                    <rect x="336" y="55" width="120" height="70" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                    <text x="396" y="85" fill="#0c4a6e">Optimization</text><text x="396" y="107" fill="#0c4a6e">化简/共享</text>
+                    <rect x="496" y="55" width="120" height="70" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                    <text x="556" y="85" fill="#0c4a6e">Mapping</text><text x="556" y="107" fill="#0c4a6e">标准单元库</text>
+                    <rect x="656" y="55" width="90" height="70" rx="10" fill="#ebe5ff" stroke="#7461ba" stroke-width="2"/>
+                    <text x="701" y="85" fill="#312a55">门级</text><text x="701" y="107" fill="#312a55">网表</text>
+                </g>
+                <g stroke="#147f80" stroke-width="3" fill="#147f80">
+                    <line x1="136" y1="90" x2="172" y2="90"/><polygon points="172,85 182,90 172,95"/>
+                    <line x1="296" y1="90" x2="332" y2="90"/><polygon points="332,85 342,90 332,95"/>
+                    <line x1="456" y1="90" x2="492" y2="90"/><polygon points="492,85 502,90 492,95"/>
+                    <line x1="616" y1="90" x2="652" y2="90"/><polygon points="652,85 662,90 652,95"/>
+                </g>
+                <text x="396" y="38" text-anchor="middle" font-size="15" fill="#147f80">与工艺无关</text>
+                <text x="701" y="38" text-anchor="middle" font-size="15" fill="#7461ba">与工艺相关</text>
+                <text x="76" y="160" text-anchor="middle" font-size="13" fill="#53676d">输入</text>
+                <text x="701" y="160" text-anchor="middle" font-size="13" fill="#53676d">输出</text>
+            </svg>
+            <figcaption>逻辑综合的主线（依据本节正文描述的三步）：翻译阶段把 RTL 变成不含任何具体单元的 GTECH 网表，优化阶段在其上做布尔化简与资源共享，映射阶段再落回目标工艺库的标准单元。前者与工艺无关，后两者逐步引入工艺信息。</figcaption>
+        </figure>
 
         <p>一个典型的Synopsys Design Compiler综合流程如下：</p>
 
@@ -92,7 +134,7 @@ report_power > reports/power.rpt
 write -hierarchy -format verilog -output mapped/top.vg
 write_sdc -output mapped/top.sdc</code></pre>
 
-        <h3>9.2 SDC约束编写</h3>
+        <h2>9.2 SDC约束编写</h2>
 
         <p>综合工具必须知道你的设计目标——工作频率、输入输出延时、时钟关系——才能进行有效的优化。这些信息通过<strong>SDC（Synopsys Design Constraints）</strong>文件提供。SDC是芯片设计中最重要、也最容易出错的文件之一。</p>
 
@@ -195,7 +237,7 @@ set_multicycle_path 2 -setup \
             <strong>一次真实的踩坑经历：</strong>在一个项目中，设计师用create_clock定义了一个200MHz时钟，但他忘记指定时钟名——工具自动命名为"clk"。之后他又用create_generated_clock定义了一个频率为100MHz的分频时钟，也忘了命名。结果工具把两个时钟都命名为"clk_1"和"clk_2"（自动递增）。两条异步路径的set_false_path因为时钟名写错，完全没有生效。综合完成后，STA报告在异步路径上有-200ps的setup violation。整个团队花了3天才定位到这个问题——不是RTL有问题，不是工艺有问题，只是因为<strong>时钟没写名字</strong>。从那以后，我团队规定：所有create_clock和create_generated_clock必须显式加-name参数。
         </div>
 
-        <h3>9.3 时序路径分析</h3>
+        <h2>9.3 时序路径分析</h2>
 
         <p>综合工具在做优化时，本质上是分析所有时序路径并确保每条路径都满足约束。时序路径分为四类：</p>
 
@@ -206,12 +248,86 @@ set_multicycle_path 2 -setup \
             <li><strong>in2out</strong>：从输入端口到输出端口（纯组合路径）。较少见，通常用set_max_delay约束。</li>
         </ul>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-path-title fig-path-desc" viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-path-title">reg2reg 路径的延迟构成</title>
+                <desc id="fig-path-desc">数据从第一级触发器经 Tcq 输出，穿过 Tcomb 的组合逻辑，在第二级触发器 D 端需要满足 Tsetup 建立时间。</desc>
+                <rect width="700" height="250" fill="#f8fbf9"/>
+                <rect x="50" y="50" width="90" height="90" rx="8" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                <text x="95" y="85" text-anchor="middle" font-size="15" fill="#0c4a6e">FF1</text>
+                <text x="95" y="112" text-anchor="middle" font-size="12" fill="#0c4a6e">D → Q</text>
+                <rect x="520" y="50" width="90" height="90" rx="8" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                <text x="565" y="85" text-anchor="middle" font-size="15" fill="#0c4a6e">FF2</text>
+                <text x="565" y="112" text-anchor="middle" font-size="12" fill="#0c4a6e">D → Q</text>
+                <polygon points="300,55 300,135 400,95" fill="#ffecd9" stroke="#d06d4d" stroke-width="2"/>
+                <text x="342" y="100" text-anchor="middle" font-size="13" fill="#7a3a24">组合逻辑</text>
+                <g stroke="#334155" stroke-width="3">
+                    <line x1="140" y1="95" x2="298" y2="95"/>
+                    <line x1="400" y1="95" x2="518" y2="95"/>
+                </g>
+                <g fill="#d06d4d" font-size="13">
+                    <text x="210" y="82">Tcq</text>
+                    <text x="345" y="46">Tcomb</text>
+                    <text x="448" y="82">Tsetup</text>
+                </g>
+                <g stroke="#7461ba" stroke-width="2">
+                    <line x1="95" y1="140" x2="95" y2="185"/>
+                    <line x1="565" y1="140" x2="565" y2="185"/>
+                </g>
+                <line x1="50" y1="185" x2="610" y2="185" stroke="#7461ba" stroke-width="3"/>
+                <g fill="#7461ba" font-size="12">
+                    <text x="620" y="190">clk</text>
+                    <text x="72" y="205">launch</text>
+                    <text x="545" y="205">capture</text>
+                </g>
+            </svg>
+            <figcaption>reg2reg 的延迟链：发射触发器输出延迟 Tcq + 组合逻辑延迟 Tcomb + 接收触发器的 Tsetup，必须在下一个时钟沿之前完成。本节正文列出的 in2reg / reg2reg / reg2out / in2out 四类路径，只是这条链两端被替换为端口后的不同情形。</figcaption>
+        </figure>
+
         <p>对于reg2reg路径，时序检查的基本方程是：</p>
 
-        <p><strong>setup检查</strong>：数据到达时间 ≤ 时钟到达时间 + 时钟周期 - setup时间<br>
-        <strong>hold检查</strong>：数据到达时间 ≥ 时钟到达时间 + hold时间</p>
+        <p>把“数据到达时间”与“时钟到达时间”展开到具体延迟项，两条检查可以写成下面两个不等式（其中 T<sub>clk</sub> 为一个时钟周期）：</p>
+
+        <div class="math-equation" role="group" aria-label="setup 检查不等式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="setup 检查不等式，可横向滚动">
+                <math display="block" aria-label="T launch 加 T cq 加 T comb 加 T setup 小于等于 T capture 加 T clk">
+                    <mrow>
+                        <msub><mi>T</mi><mrow><mi>l</mi><mi>a</mi><mi>u</mi><mi>n</mi><mi>c</mi><mi>h</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>q</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>o</mi><mi>m</mi><mi>b</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>s</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>p</mi></mrow></msub>
+                        <mo>≤</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>a</mi><mi>p</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>e</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>l</mi><mi>k</mi></mrow></msub>
+                    </mrow>
+                </math>
+            </div>
+        </div>
+
+        <div class="math-equation" role="group" aria-label="hold 检查不等式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="hold 检查不等式，可横向滚动">
+                <math display="block" aria-label="T launch 加 T cq 加 T comb 大于等于 T capture 加 T hold">
+                    <mrow>
+                        <msub><mi>T</mi><mrow><mi>l</mi><mi>a</mi><mi>u</mi><mi>n</mi><mi>c</mi><mi>h</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>q</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>o</mi><mi>m</mi><mi>b</mi></mrow></msub>
+                        <mo>≥</mo>
+                        <msub><mi>T</mi><mrow><mi>c</mi><mi>a</mi><mi>p</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>e</mi></mrow></msub><mo>+</mo>
+                        <msub><mi>T</mi><mrow><mi>h</mi><mi>o</mi><mi>l</mi><mi>d</mi></mrow></msub>
+                    </mrow>
+                </math>
+            </div>
+        </div>
 
         <p>综合工具会计算每条路径的<strong>Slack</strong>——即裕量。Slack为正表示满足约束，为负表示违例。两个关键指标：</p>
+
+        <div class="math-equation" role="group" aria-label="Slack 定义式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="Slack 定义式，可横向滚动">
+                <math display="block" aria-label="Slack 等于 T required 减 T arrival">
+                    <mrow><mtext>Slack</mtext><mo>=</mo><msub><mi>T</mi><mrow><mi>r</mi><mi>e</mi><mi>q</mi></mrow></msub><mo>−</mo><msub><mi>T</mi><mrow><mi>a</mi><mi>r</mi><mi>r</mi></mrow></msub></mrow>
+                </math>
+            </div>
+        </div>
 
         <ul>
             <li><strong>WNS（Worst Negative Slack）</strong>：所有路径中最差的slack值。如果WNS为负，说明至少有一条路径不满足时序。</li>
@@ -222,18 +338,18 @@ set_multicycle_path 2 -setup \
             <strong>工程师经验：</strong>在综合阶段看到WNS为负时不要慌——先看TNS。如果WNS=-0.3ns但TNS=-0.8ns（只有2-3条路径违例），大概率是代码中某几个特定module的问题，定位修复即可。如果TNS在-50ns以下，那你需要重新审视你的RTL架构和流水线划分了。
         </div>
 
-        <h3>9.4 面积与功耗优化</h3>
+        <h2>9.4 面积与功耗优化</h2>
 
         <p>综合工具不仅要做时序优化，还要同时优化面积和功耗——这三个目标往往是相互冲突的：</p>
 
-        <h4>面积优化</h4>
+        <h3>面积优化</h3>
         <ul>
             <li><strong>资源共享（Resource Sharing）</strong>：如果两个运算单元永远不会同时使用，综合工具可以共享一个硬件资源。例如两个不互斥的加法器可以合并为一个。</li>
             <li><strong>操作符大小优化（Operator Sizing）</strong>：根据数据位宽选择合适的运算单元。如果你的加法器只需要16位，不要用32位的。</li>
             <li><strong>逻辑门重构</strong>：用更少的门实现相同的逻辑功能。例如用AOI（AND-OR-INVERT）复合门替代多个离散门。</li>
         </ul>
 
-        <h4>功耗优化</h4>
+        <h3>功耗优化</h3>
         <ul>
             <li><strong>Clock Gating插入</strong>：综合工具可以自动在寄存器上插入clock gating逻辑——当寄存器的输入数据不变时，关闭时钟翻转，减少动态功耗。这是综合阶段最重要的低功耗技术（详细见第13章）。</li>
             <li><strong>操作数隔离（Operand Isolation）</strong>：当一个数据通路的输出在不使用时，工具可以插入隔离逻辑，防止不必要的组合逻辑翻转。</li>
@@ -241,7 +357,7 @@ set_multicycle_path 2 -setup \
 
         <p>在Design Compiler中，这些优化可以通过<code>compile_ultra</code>命令配合各种选项开启，比如<code>-gate_clock</code>、<code>-retime</code>、<code>-spg</code>等。</p>
 
-        <h3>9.5 多角多模综合</h3>
+        <h2>9.5 多角多模综合</h2>
 
         <p>一颗芯片需要在不同的工艺角（process corner）、电压、温度条件下都能正常工作。综合阶段需要同时考虑这些条件——这就是<strong>MCMM（Multi-Corner Multi-Mode）综合</strong>。</p>
 
@@ -276,7 +392,7 @@ set_multicycle_path 2 -setup \
             <a href="index.html">📖 返回目录</a>
             <a href="10.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

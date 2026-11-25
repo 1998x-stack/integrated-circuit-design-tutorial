@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第16章 运算放大器设计</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第16章 运算放大器设计</h2>
+        <h1>第16章 运算放大器设计</h1>
 
         <p>大家好，我是你们的讲师。上一章我们学习了模拟IC设计的基础知识——电流镜、单级放大器、频率响应和噪声。如果你认真消化了那些内容，那你已经拥有了设计模拟电路最基本的能力。现在，我们要把这些"砖块"拼在一起，搭建整个模拟IC设计中最核心、最通用的模块——<strong>运算放大器（Operational Amplifier，简称op-amp或运放）</strong>。</p>
 
         <p>运放是模拟设计里最常见的电路模块。你用运放可以做有源滤波器、ADC采样保持电路、DAC输出缓冲器、稳压器、比较器、仪表放大器……基本上任何模拟信号处理功能都离不开它。在一个中等规模的混合信号芯片中，你可能找到几十个运放——每个都针对特定的功耗、噪声、带宽和精度要求做了定制。学会设计运放，你就掌握了模拟IC设计的"核心技能"。</p>
 
-        <h3>16.1 运放性能指标</h3>
+        <h2>16.1 运放性能指标</h2>
 
         <p>在学习运放电路之前，我们需要先建立一套"语言"来描述运放的性能。以下是最关键的指标：</p>
 
@@ -58,9 +69,25 @@
 
         <p><strong>单位增益带宽（GBW）</strong>——开环增益下降到0dB时的频率。GBW = gm₁ / (2π·Cc)（其中Cc是补偿电容）。这是运放"速度"的度量。如果你需要信号在10MHz频率下还能获得60dB的增益，那就需要10MHz×1000 = 10GHz的GBW——这不是一件容易的事。</p>
 
+        <div class="math-equation" role="group" aria-label="单位增益带宽公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="单位增益带宽公式，可横向滚动">
+                <math display="block" aria-label="GBW 等于 g m1 除以 2 派 C c">
+                    <mrow><mtext>GBW</mtext><mo>=</mo><mfrac><msub><mi>g</mi><msub><mi>m</mi><mn>1</mn></msub></msub><mrow><mn>2</mn><mi>π</mi><msub><mi>C</mi><mi>c</mi></msub></mrow></mfrac></mrow>
+                </math>
+            </div>
+        </div>
+
         <p><strong>相位裕度（Phase Margin, PM）</strong>——在GBW频率处，运放输出信号相对于输入信号的相移与-180°之间的差值。通常要求PM ≥ 60°以确保闭环稳定性。PM不足会导致闭环响应出现峰值（peaking），PM为负值则意味着振荡。</p>
 
         <p><strong>压摆率（Slew Rate, SR）</strong>——运放输出端电压的最大变化速率，单位V/µs。压摆率受限于尾电流源的电流和内部节点的电容。当输入信号太大（超过运放的小信号线性范围），运放进入大信号行为，压摆率成为限制因素。SR = Iss / Cc（对Miller补偿的两级运放而言）。</p>
+
+        <div class="math-equation" role="group" aria-label="压摆率公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="压摆率公式，可横向滚动">
+                <math display="block" aria-label="SR 等于 I SS 除以 C c">
+                    <mrow><mtext>SR</mtext><mo>=</mo><mfrac><msub><mi>I</mi><mtext>SS</mtext></msub><msub><mi>C</mi><mi>c</mi></msub></mfrac></mrow>
+                </math>
+            </div>
+        </div>
 
         <p><strong>共模抑制比（CMRR）</strong>——差模增益与共模增益之比（以dB表示）。CMRR衡量运放抑制输入端共模信号（如电源噪声、地弹）的能力。在设计差分信号链时，高CMRR至关重要。</p>
 
@@ -72,9 +99,44 @@
             <strong>关于"指标选择"的建议：</strong>很多初学者问："这个运放的设计目标是什么？"答案是——取决于应用。一个用在音频ADC的采样保持电路中的运放，你需要关注的是噪声和失真；一个用在开关电源误差放大器中的运放，你需要关注的是GBW和SR；一个用在精密仪表放大器中的运放，你需要关注的是失调和CMRR。没有"万能运放"——芯片设计本来就是一系列权衡决策组成的链条。
         </div>
 
-        <h3>16.2 两级运放设计</h3>
+        <h2>16.2 两级运放设计</h2>
 
         <p>运放的拓扑种类繁多，但最经典、最常用的结构当属<strong>Miller补偿两级运放</strong>。它的结构简洁而优雅：第一级是差分对提供高增益和CMRR，第二级是共源放大器提供额外的增益和输出摆幅，Miller电容Cc连接两级之间提供频率补偿。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-2stage-title fig-2stage-desc" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-2stage-title">Miller 补偿两级运放的框图</title>
+                <desc id="fig-2stage-desc">输入差分对构成第一级，共源放大器构成第二级；补偿电容 Cc 跨接在第二级的输入与输出之间，形成米勒补偿。</desc>
+                <rect width="640" height="260" fill="#f8fbf9"/>
+                <rect x="60" y="70" width="170" height="90" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                <rect x="330" y="70" width="170" height="90" rx="10" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2"/>
+                <g font-size="13" text-anchor="middle" fill="#0c4a6e">
+                    <text x="145" y="108">第一级</text><text x="145" y="128">差分对 + 电流镜</text>
+                    <text x="415" y="108">第二级</text><text x="415" y="128">共源放大器</text>
+                </g>
+                <g stroke="#334155" stroke-width="2.5" fill="#334155">
+                    <line x1="10" y1="95" x2="60" y2="95"/><polygon points="58,90 68,95 58,100"/>
+                    <line x1="10" y1="135" x2="60" y2="135"/><polygon points="58,130 68,135 58,140"/>
+                    <line x1="230" y1="115" x2="330" y2="115"/><polygon points="328,110 338,115 328,120"/>
+                    <line x1="500" y1="115" x2="620" y2="115"/><polygon points="618,110 628,115 618,120"/>
+                </g>
+                <g stroke="#d06d4d" stroke-width="2.5" fill="none">
+                    <line x1="280" y1="115" x2="280" y2="40"/>
+                    <line x1="280" y1="40" x2="386" y2="40"/>
+                    <line x1="394" y1="40" x2="500" y2="40"/>
+                    <line x1="500" y1="40" x2="500" y2="115"/>
+                    <line x1="386" y1="25" x2="386" y2="55"/>
+                    <line x1="394" y1="25" x2="394" y2="55"/>
+                </g>
+                <text x="390" y="18" text-anchor="middle" font-size="13" fill="#d06d4d">Cc</text>
+                <g font-size="12" fill="#334155">
+                    <text x="14" y="88">vin+</text>
+                    <text x="14" y="152">vin−</text>
+                    <text x="624" y="108" text-anchor="end">vout</text>
+                </g>
+            </svg>
+            <figcaption>Miller 补偿两级运放（依据本节正文）：第一级差分对提供增益与共模抑制，第二级共源放大器再提供增益和输出摆幅，补偿电容 Cc 跨接在第二级输入/输出之间。Cc 的米勒效应把主电抵压低、把次级极点推高，从而实现“极点分裂”。</figcaption>
+        </figure>
 
         <p>在此之前，我们先讨论一个常见的"中间"结构——<strong>折叠式共源共栅（Folded Cascode）</strong>运放。为什么需要折叠？因为经典telescopic cascode虽然增益高、速度快，但输出摆幅受限——输入共模范围和输出摆幅之间有严重的冲突。Folded cascode通过"折叠"电流路径来解决这个问题：输入差分对的尾电流源折叠并叠加在cascode负载结构上，使输出摆幅不再受制于输入共模范围。代价是——增加了一条额外的电流支路，功耗更高、噪声略大。</p>
 
@@ -88,13 +150,47 @@
 
         <p>第四步，确定Miller补偿电阻Rz（也称为"调零电阻"）。Miller电容在前馈路径中会引入一个RHP零点（因为电流可以从输入端通过Cc直接流向输出端，绕过主增益级），这个RHP零点的存在会严重恶化相位裕度。在Cc串联一个电阻Rz，可以将RHP零点移到LHP或将其推到无穷远频率。Rz的最优值约为1/gm₂。</p>
 
+        <div class="math-equation" role="group" aria-label="调零电阻取值">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="调零电阻取值，可横向滚动">
+                <math display="block" aria-label="R z 约等于 1 除以 g m2">
+                    <mrow><msub><mi>R</mi><mi>z</mi></msub><mo>≈</mo><mfrac><mn>1</mn><msub><mi>g</mi><msub><mi>m</mi><mn>2</mn></msub></msub></mfrac></mrow>
+                </math>
+            </div>
+        </div>
+
         <p>第五步，检查功耗、噪声、摆幅等约束，必要时执行迭代。</p>
 
         <p>这套基于<strong>gm/ID</strong>或<strong>平方律（square-law）</strong>的设计方法，是模拟IC工程师的"标准操作流程"。业界倾向于使用gm/ID方法，因为它更准确地考虑了短沟道效应和速度饱和，而传统的平方律公式在深亚微米工艺下误差较大。</p>
 
-        <h3>16.3 共模反馈（CMFB）</h3>
+        <h2>16.3 共模反馈（CMFB）</h2>
 
         <p>在差分输出运放（fully differential op-amp）中，有一个数字设计中没有的概念——<strong>共模反馈（Common-Mode Feedback, CMFB）</strong>。为什么需要它？因为差分输出运放的输出共模电平是无法通过差分反馈来稳定的——差分反馈只控制差分输出，而共模输出是悬空的。如果没有CMFB，输出共模电平会随着工艺、温度和电源电压的变化而漂移，最终使某些晶体管进入线性区（三极管区），放大器功能崩溃。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-cmfb-title fig-cmfb-desc" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-cmfb-title">共模反馈环路的组成</title>
+                <desc id="fig-cmfb-desc">从差分输出检测共模电平，与参考电压比较后经误差放大器产生校正信号，去调整尾部或负载电流，从而把输出共模稳定在参考值。</desc>
+                <rect width="640" height="250" fill="#f8fbf9"/>
+                <g fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2">
+                    <rect x="30" y="88" width="160" height="66" rx="10"/>
+                    <rect x="250" y="88" width="170" height="66" rx="10"/>
+                    <rect x="480" y="88" width="140" height="66" rx="10"/>
+                </g>
+                <g font-size="12" text-anchor="middle" fill="#0c4a6e">
+                    <text x="110" y="114">差分输出</text><text x="110" y="134">vout+ / vout−</text>
+                    <text x="335" y="114">共模检测</text><text x="335" y="134">与 Vref 比较</text>
+                    <text x="550" y="114">调整尾/负载电流</text>
+                </g>
+                <g stroke="#147f80" stroke-width="3" fill="#147f80">
+                    <line x1="190" y1="121" x2="246" y2="121"/><polygon points="246,116 256,121 246,126"/>
+                    <line x1="420" y1="121" x2="476" y2="121"/><polygon points="476,116 486,121 476,126"/>
+                </g>
+                <path d="M550 154 V205 H110 V154" fill="none" stroke="#d06d4d" stroke-width="3"/>
+                <polygon points="104,166 110,154 116,166" fill="#d06d4d"/>
+                <text x="330" y="225" text-anchor="middle" font-size="12" fill="#d06d4d">反馈：把共模拉回参考值</text>
+            </svg>
+            <figcaption>全差分运放需要额外的共模反馈：差分反馈只管差分输出，共模输出是悬空的，会随工艺/温度/电源漂移。CMFB 检测输出共模、与 Vref 比较，再把校正量送回去调整尾电流或负载，使共模稳定。CMFB 环路自身也需要相位裕度，否则会出现难以定位的“软”失效。</figcaption>
+        </figure>
 
         <p>CMFB的思路是：检测输出端的共模电平，与参考电压比较，产生一个反馈信号来调整尾电流或负载电流，从而稳定共模电平。常见的CMFB实现方式包括：</p>
 
@@ -108,11 +204,34 @@
             <strong>真实的"踩坑"故事：</strong>2021年参与一个Pipelined ADC项目，芯片回来后测试发现SNR比仿真值差了4dB——采样后信号有间歇性畸变。团队花了六周来做故障定位：我们测试了每个子ADC的输出，发现第二级MDAC的运放输出在特定条件下（输入信号幅度约-6dBFS时）会有微弱的共模振荡——振荡幅度只有10mV，频率约200MHz，但恰好被ADC采样时"折叠"到基带，产生了谐波损耗。根源是CMFB环路的相位裕度只有42°——仿真中没发现，因为CMFB环路的模型缺少了版图寄生电容，而版图寄生导致CMFB环路多了一个次级极点。修复方案是将CMFB的补偿电容增大30%。一个小小的稳定性余量不足问题，导致整整三个月的工程回溯和一次"改版"（re-spin）。
         </div>
 
-        <h3>16.4 频率补偿技术</h3>
+        <h2>16.4 频率补偿技术</h2>
 
         <p>多级运放的频率补偿是模拟IC设计中最考验功力的部分。每一级放大器贡献一个极点——三级运放就有三个极点。要让整个环路稳定，我们必须"安排"这些极点的位置。</p>
 
         <p><strong>Miller补偿</strong>——这是最经典的补偿方法。用一个电容Cc连接在第二级（高频增益级）的输入和输出之间。由于Miller效应，Cc在输入端表现为一个等效电容Cc·(1+A₂)，将主极点推向低频（"分裂极点"效应）。同时输出端的有效负载电容不受影响，所以次级极点可以保持在较高频率。结果就是主极点被压低、次级极点被推高——相位裕度因此改善。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-pole-title fig-pole-desc" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pole-title">米勒补偿的极点分裂</title>
+                <desc id="fig-pole-desc">补偿前两个极点靠得近，增益过 0dB 时已按每十倍频 -40 分贝下降；补偿后主极点左移、次极点右移，过 0dB 时仍是 -20 分贝每十倍频，相位裕度改善。</desc>
+                <rect width="640" height="320" fill="#f8fbf9"/>
+                <line x1="70" y1="270" x2="610" y2="270" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="70" y1="40" x2="70" y2="270" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="70" y1="215" x2="610" y2="215" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <text x="64" y="219" text-anchor="end" font-size="12" fill="#475569">0 dB</text>
+                <text x="606" y="292" text-anchor="end" font-size="13" fill="#475569">频率（对数）</text>
+                <path d="M90 95 H230 L410 215" fill="none" stroke="#d06d4d" stroke-width="3"/>
+                <path d="M90 95 H165 L480 215" fill="none" stroke="#147f80" stroke-width="3"/>
+                <circle cx="165" cy="95" r="5" fill="#147f80"/>
+                <circle cx="230" cy="95" r="5" fill="#d06d4d"/>
+                <g font-size="12">
+                    <text x="88" y="60" fill="#53676d">-20 dB/dec</text>
+                    <text x="318" y="172" fill="#d06d4d">补偿前（-40 dB/dec 穿 0dB）</text>
+                    <text x="196" y="150" fill="#147f80">补偿后</text>
+                </g>
+            </svg>
+            <figcaption>极点分裂的直觉（曲线为教学示意）：补偿前两个极点靠得很近，增益很早就降到 -40 dB/dec，过 0 dB 时相位已滞后太多、裕度差；补偿后主极点左移、次极点右移，在 0 dB 附近仍保持 -20 dB/dec，相位裕度随之改善。</figcaption>
+        </figure>
 
         <p><strong>调零电阻（Nulling Resistor Rz）</strong>——上面提到过，在Cc的路径中串联一个电阻可以消除RHP零点。Rz的最佳值取决于第二级的跨导gm₂。在实际实现中，Rz常由工作在线性区的MOS管构成，使阻值可调。</p>
 
@@ -122,7 +241,7 @@
 
         <p><strong>NMC（嵌套米勒补偿，Nested Miller Compensation）</strong>——用于三级或更多级运放。每一级之间都有一层Miller补偿，形成一个嵌套结构。NMC的设计挑战在于，Miller电容之间的相互作用使得补偿分析变得非常复杂，而且外层的Miller电容需要足够大才能"压住"内层的极点，导致芯片面积显著增加。</p>
 
-        <h3>16.5 先进运放结构</h3>
+        <h2>16.5 先进运放结构</h2>
 
         <p>在许多实际应用中，传统的两级运放无法满足所有设计约束——这时候就需要更先进的结构。</p>
 
@@ -210,7 +329,7 @@
 * 测量输入失调
 .MEAS DC VOS WHEN V(VOUT)=0</code></pre>
 
-        <h3>16.6 本章小结</h3>
+        <h2>16.6 本章小结</h2>
 
         <p>这一章我们深入了运算放大器设计的世界。我们先建立了运放性能指标的完整"语言"——从A0、GBW、相位裕度到压摆率、CMRR、PSRR。然后我们学习了经典的两级Miller补偿运放的系统性设计方法——从GM/ID方法到逐步迭代。我们理解了为什么fully differential运放需要CMFB，以及CMFB环路稳定性为何容易被忽视。我们分析了多种频率补偿技术——Miller补偿、调零电阻、Ahuja补偿、前馈补偿和NMC。最后，我们看了几种先进运放结构——Rail-to-Rail输入/输出、Class-AB输出级和增益增强技术。</p>
 
@@ -223,7 +342,7 @@
             <a href="index.html">📖 返回目录</a>
             <a href="17.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

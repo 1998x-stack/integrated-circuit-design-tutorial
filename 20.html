@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第20章 片上网络(NoC)</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第20章 片上网络(NoC)</h2>
+        <h1>第20章 片上网络(NoC)</h1>
 
         <p>大家好，我是你们的讲师。上一章我们讨论了SoC架构设计——处理器选型、总线协议、存储层次。当我说到"总线互连"时，用了一个比喻叫"高速公路"。但如果你的SoC有20个主设备（CPU、GPU、NPU、DMA、各个加速器）和30个从设备（各级存储、外设），一条高速公路是远远不够的——你会需要一整座"城市交通网络"。这就是<strong>片上网络（Network-on-Chip，NoC）</strong>登场的理由。</p>
 
         <p>NoC不是"可选方案"——对于超过一定规模的SoC，它几乎是唯一的出路。如果你今天在设计一颗16核以上的服务器CPU、或者一颗整合了数十个IP模块的AI SoC，你几乎肯定在使用NoC。这一章，我们就来深入理解NoC的原理、设计和工程实践。</p>
 
-        <h3>20.1 总线与NoC演进</h3>
+        <h2>20.1 总线与NoC演进</h2>
 
         <p>为什么总线不香了？让我们看看传统共享总线架构在扩展时遇到的三个核心问题：</p>
 
@@ -62,7 +73,7 @@
 
         <p>交叉开关（crossbar）比共享总线好一些，但当端口数超过8-10个时，面积和功耗开始急剧上升——因为交叉开关的面积复杂度是O(N²)。NoC正是解决这个问题的方案：<strong>把数据打包成"包"（packet），通过网络路由器的分布式转发来实现任意节点间的通信</strong>，而不是用一根或一堆导线连接所有节点。</p>
 
-        <h3>20.2 拓扑结构</h3>
+        <h2>20.2 拓扑结构</h2>
 
         <p>NoC的拓扑——即路由器和链路如何连接——是第一个设计决策。常见的拓扑有：</p>
 
@@ -75,23 +86,114 @@
             <li><strong>Clos网络</strong>：来自电话交换网络的拓扑，通过多级交换实现非阻塞（non-blocking）互连。在高端网络芯片和数据中心交换机中很常见。</li>
         </ul>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-mesh-title fig-mesh-desc" viewBox="0 0 640 380" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-mesh-title">3×3 Mesh NoC 与 XY 路由</title>
+                <desc id="fig-mesh-desc">九个路由器排成二维网格，相邻路由器互连；一个数据包从左上角出发，先沿 X 方向到达目标列，再沿 Y 方向到达目标行。</desc>
+                <rect width="640" height="380" fill="#f8fbf9"/>
+                <g stroke="#cbd5e1" stroke-width="3">
+                    <line x1="200" y1="80" x2="520" y2="80"/>
+                    <line x1="200" y1="190" x2="520" y2="190"/>
+                    <line x1="200" y1="300" x2="520" y2="300"/>
+                    <line x1="200" y1="80" x2="200" y2="300"/>
+                    <line x1="360" y1="80" x2="360" y2="300"/>
+                    <line x1="520" y1="80" x2="520" y2="300"/>
+                </g>
+                <path d="M200 80 H520 V300" fill="none" stroke="#d06d4d" stroke-width="6" stroke-linecap="round"/>
+                <g fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2">
+                    <circle cx="200" cy="80" r="24"/><circle cx="360" cy="80" r="24"/><circle cx="520" cy="80" r="24"/>
+                    <circle cx="200" cy="190" r="24"/><circle cx="360" cy="190" r="24"/><circle cx="520" cy="190" r="24"/>
+                    <circle cx="200" cy="300" r="24"/><circle cx="360" cy="300" r="24"/><circle cx="520" cy="300" r="24"/>
+                </g>
+                <g font-size="12" fill="#0c4a6e" text-anchor="middle">
+                    <text x="200" y="84">R</text><text x="360" y="84">R</text><text x="520" y="84">R</text>
+                    <text x="200" y="194">R</text><text x="360" y="194">R</text><text x="520" y="194">R</text>
+                    <text x="200" y="304">R</text><text x="360" y="304">R</text><text x="520" y="304">R</text>
+                </g>
+                <g font-size="13" fill="#d06d4d">
+                    <text x="360" y="62" text-anchor="middle">① 沿 X 走</text>
+                    <text x="548" y="194">② 沿 Y 走</text>
+                </g>
+                <text x="160" y="50" text-anchor="middle" font-size="13" fill="#147f80">源</text>
+                <text x="560" y="342" text-anchor="middle" font-size="13" fill="#147f80">目的</text>
+                <text x="360" y="360" text-anchor="middle" font-size="12" fill="#53676d">R = 路由器，圆圈之间为链路（本地节点未画出）</text>
+            </svg>
+            <figcaption>Mesh 与 XY 路由：2D 网格里每个路由器与四个邻居和本地节点相连（本节正文）。XY 路由规定先对齐 X 再对齐 Y，路径固定、无循环依赖，因此硬件简单且不会死锁；代价是中心链路压力大。</figcaption>
+        </figure>
+
         <p>拓扑选择的两个关键指标是<strong>对分带宽（Bisection Bandwidth）</strong>和<strong>直径（Diameter）</strong>。对分带宽——把网络切成两半，穿过切面的总带宽——决定了网络理论上能支持的最大吞吐量。直径——网络中两个节点之间的最大最短路径长度——决定了最坏情况下的通信延迟。</p>
 
-        <h3>20.3 路由与流控</h3>
+        <p>以 k×k 的二维 Mesh 为例，两个对角节点之间的跳数最多，因此直径与平均延迟可以写成：</p>
+
+        <div class="math-equation" role="group" aria-label="Mesh 直径与包延迟">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="Mesh 直径与包延迟公式，可横向滚动">
+                <math display="block" aria-label="D mesh 等于 2 乘 k 减 1；t pkt 等于 N hops 乘 t hop">
+                    <mrow><msub><mi>D</mi><mtext>mesh</mtext></msub><mo>=</mo><mn>2</mn><mo>(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>,</mo><mspace width="1em"/><msub><mi>t</mi><mtext>pkt</mtext></msub><mo>=</mo><msub><mi>N</mi><mtext>hops</mtext></msub><mo>·</mo><msub><mi>t</mi><mtext>hop</mtext></msub></mrow>
+                </math>
+            </div>
+        </div>
+
+        <h2>20.3 路由与流控</h2>
 
         <p>有了拓扑，下一个问题就是：数据包在网络中怎么走？这就是路由算法和流量控制的工作。</p>
 
-        <h4>路由算法</h4>
+        <h3>路由算法</h3>
 
         <p><strong>确定性路由（Deterministic Routing）</strong>：最常见的是XY路由——先沿X方向走到目标列，再沿Y方向走到目标行。XY路由简单、无死锁、易于硬件实现。缺点是负载不均匀——网络中心区域的链路压力很大。</p>
 
         <p><strong>自适应路由（Adaptive Routing）</strong>：路由器根据当前网络的拥塞状况选择路径。如果东向链路拥塞了，选择走北向绕路。自适应路由能更好地平衡负载，但对硬件复杂度要求更高。自适应路由必须特别注意死锁避免——绕路有可能引入循环依赖。</p>
 
-        <h4>流量控制</h4>
+        <h3>流量控制</h3>
 
         <p>最常用的NoC交换方式是<strong>虫洞交换（Wormhole Switching）</strong>：一个数据包被拆分成若干微片（flit），路由器的缓冲区只需要能存储一个或几个flit的大小。虫洞交换的延迟很低——只要头部flit获得了一条路径，后续flit就像"虫洞"一样穿过去——但缺点是链路会被阻塞（head-of-line blocking）。</p>
 
         <p><strong>虚拟通道（Virtual Channel，VC）</strong>是解决这个问题的关键技术。每条物理通道被划分为多个独立的虚拟通道，每个VC有自己独立的缓冲区。当一个VC的数据包被阻塞时，其他VC可以继续使用该物理通道。VC极大地提高了NoC的利用率和公平性。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-router-title fig-router-desc" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-router-title">NoC 路由器的内部结构</title>
+                <desc id="fig-router-desc">输入端口先经过多虚拟通道缓冲区，再由交叉开关根据路由与仲裁结果切换到输出端口，本地端口则连接到计算节点。</desc>
+                <rect width="640" height="320" fill="#f8fbf9"/>
+                <g fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2">
+                    <rect x="40" y="46" width="130" height="52" rx="8"/>
+                    <rect x="40" y="120" width="130" height="52" rx="8"/>
+                    <rect x="40" y="194" width="130" height="52" rx="8"/>
+                </g>
+                <g font-size="12" fill="#0c4a6e">
+                    <text x="105" y="68" text-anchor="middle">输入端口 0</text><text x="105" y="86" text-anchor="middle">VC 缓冲区</text>
+                    <text x="105" y="142" text-anchor="middle">输入端口 1</text><text x="105" y="160" text-anchor="middle">VC 缓冲区</text>
+                    <text x="105" y="216" text-anchor="middle">输入端口 …</text><text x="105" y="234" text-anchor="middle">VC 缓冲区</text>
+                </g>
+                <rect x="250" y="46" width="140" height="200" rx="10" fill="#ffecd9" stroke="#d06d4d" stroke-width="2"/>
+                <g stroke="#d06d4d" stroke-width="2">
+                    <line x1="260" y1="60" x2="380" y2="230"/>
+                    <line x1="260" y1="130" x2="380" y2="130"/>
+                    <line x1="380" y1="60" x2="260" y2="230"/>
+                </g>
+                <text x="320" y="258" text-anchor="middle" font-size="13" fill="#7a3a24">交叉开关</text>
+                <g fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2">
+                    <rect x="470" y="46" width="130" height="52" rx="8"/>
+                    <rect x="470" y="120" width="130" height="52" rx="8"/>
+                    <rect x="470" y="194" width="130" height="52" rx="8"/>
+                </g>
+                <g font-size="12" fill="#0c4a6e">
+                    <text x="535" y="76" text-anchor="middle">输出端口 0</text>
+                    <text x="535" y="150" text-anchor="middle">输出端口 1</text>
+                    <text x="535" y="224" text-anchor="middle">本地/输出 …</text>
+                </g>
+                <g stroke="#147f80" stroke-width="3" fill="#147f80">
+                    <line x1="170" y1="72" x2="246" y2="72"/><polygon points="246,67 256,72 246,77"/>
+                    <line x1="170" y1="146" x2="246" y2="146"/><polygon points="246,141 256,146 246,151"/>
+                    <line x1="170" y1="220" x2="246" y2="220"/><polygon points="246,215 256,220 246,225"/>
+                    <line x1="390" y1="90" x2="466" y2="90"/><polygon points="466,85 476,90 466,95"/>
+                    <line x1="390" y1="146" x2="466" y2="146"/><polygon points="466,141 476,146 466,151"/>
+                    <line x1="390" y1="205" x2="466" y2="205"/><polygon points="466,200 476,205 466,210"/>
+                </g>
+                <rect x="250" y="282" width="140" height="30" rx="8" fill="#ebe5ff" stroke="#7461ba" stroke-width="2"/>
+                <text x="320" y="302" text-anchor="middle" font-size="12" fill="#312a55">路由与仲裁</text>
+            </svg>
+            <figcaption>路由器结构（依据本节正文对 VC 与信用流控的描述）：每个输入端口有多条虚拟通道及其独立缓冲区，路由计算与仲裁决定把哪个输入的哪个 VC 接到哪个输出；信用机制保证接收端缓冲区有空间时才发送。VC 让被阻塞的包不再堵住整条物理链路。</figcaption>
+        </figure>
 
         <p><strong>基于信用的流控（Credit-based Flow Control）</strong>：接收端通告自己还有多少空闲缓冲区空间（credit），发送端在没有credit时不能发送新的flit。这是最常用的无损流控机制。</p>
 
@@ -145,9 +247,9 @@ function adaptive_routing(cur_x, cur_y, dst_x, dst_y, congestion_table):
 
     return candidates[0]  // 选最不拥塞的端口</code></pre>
 
-        <h3>20.4 服务质量与死锁</h3>
+        <h2>20.4 服务质量与死锁</h2>
 
-        <h4>QoS类别</h4>
+        <h3>QoS类别</h3>
 
         <p>在一个NoC中，不同类型的流量有不同的QoS需求：</p>
 
@@ -157,9 +259,39 @@ function adaptive_routing(cur_x, cur_y, dst_x, dst_y, congestion_table):
             <li><strong>Latency Guarantee（LG）</strong>：最严格的服务级别。适用于实时控制信号、中断传递——延迟必须可控。通常通过专用VC和优先级仲裁实现。</li>
         </ul>
 
-        <h4>死锁、活锁与饥饿</h4>
+        <h3>死锁、活锁与饥饿</h3>
 
         <p>死锁（deadlock）是NoC设计中最令人头疼的问题。当两个或更多数据包互相等待对方释放资源时，就形成了死锁。经典的死锁场景是：路由器A北向的VC被B占用，B西向的VC被C占用，C南向的VC被D占用，D东向的VC被A占用——形成了一个循环等待。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-dl-title fig-dl-desc" viewBox="0 0 560 360" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-dl-title">NoC 中的循环等待死锁</title>
+                <desc id="fig-dl-desc">四个路由器 A、B、C、D 各自占用对方需要的一个缓冲区，箭头首尾相接形成环，谁也无法前进。</desc>
+                <rect width="560" height="360" fill="#f8fbf9"/>
+                <g fill="#fee2e2" stroke="#ef4444" stroke-width="2">
+                    <circle cx="150" cy="90" r="34"/>
+                    <circle cx="410" cy="90" r="34"/>
+                    <circle cx="410" cy="270" r="34"/>
+                    <circle cx="150" cy="270" r="34"/>
+                </g>
+                <g font-size="16" fill="#7f1d1d" text-anchor="middle">
+                    <text x="150" y="96">A</text><text x="410" y="96">B</text>
+                    <text x="410" y="276">C</text><text x="150" y="276">D</text>
+                </g>
+                <g stroke="#d06d4d" stroke-width="3.5" fill="#d06d4d">
+                    <line x1="186" y1="90" x2="370" y2="90"/><polygon points="370,84 382,90 370,96"/>
+                    <line x1="410" y1="126" x2="410" y2="230"/><polygon points="404,230 410,242 416,230"/>
+                    <line x1="374" y1="270" x2="190" y2="270"/><polygon points="190,264 178,270 190,276"/>
+                    <line x1="150" y1="234" x2="150" y2="130"/><polygon points="144,130 150,118 156,130"/>
+                </g>
+                <text x="280" y="78" text-anchor="middle" font-size="12" fill="#7a3a24">A 等 B 释放</text>
+                <text x="448" y="180" font-size="12" fill="#7a3a24">B 等 C</text>
+                <text x="280" y="300" text-anchor="middle" font-size="12" fill="#7a3a24">C 等 D</text>
+                <text x="112" y="180" text-anchor="end" font-size="12" fill="#7a3a24">D 等 A</text>
+                <text x="280" y="340" text-anchor="middle" font-size="13" fill="#7f1d1d">四个方向首尾相接 → 循环等待，包永远不动</text>
+            </svg>
+            <figcaption>死锁的本质是“循环等待”：每个路由器都占着对方下一步需要的缓冲区，箭头首尾相连成环，没有任何包能前进。转向限制、虚拟层（dateline）等方法的思路都是打破这个环，让依赖关系无法成环。</figcaption>
+        </figure>
 
         <p>死锁避免的常见方法包括：</p>
 
@@ -177,9 +309,9 @@ function adaptive_routing(cur_x, cur_y, dst_x, dst_y, congestion_table):
             <strong>真实的踩坑故事——NoC死锁，流片后才找到：</strong>我有一个朋友参与了一颗28nm的AI推理芯片设计。这颗芯片用了4×4的Mesh NoC连接16个NPU核。设计时团队对死锁做了充分的分析——XY路由理论上无死锁，仿真中也从来没有出现过死锁。芯片流片回来，单核测试通过，双核测试通过，但是当16个核跑一个特定的并行计算模式时——所有核同时向对角线方向的对等核发送数据——NoC死锁了。原因是他们的路由器实现中做了一些"优化"：为了降低延迟，在路由计算和数据转发之间插入了一条旁路路径。这条旁路在仿真中从来没有被触发的流量模式下形成了一条意想不到的循环依赖。最后定位到问题后，硬件已经无法改变，只能靠软件打补丁——修改数据分发模式，避免那个特定的通信模式。教训是什么？<strong>NoC的死锁分析必须在所有流量模式下进行</strong>，不能只依赖路由算法本身的无死锁证明。最好在RTL验证中就引入"最恶意流量模式"（worst-case traffic pattern）的形式化检查。
         </div>
 
-        <h3>20.5 NoC设计方法学</h3>
+        <h2>20.5 NoC设计方法学</h2>
 
-        <h4>商业NoC IP</h4>
+        <h3>商业NoC IP</h3>
 
         <p>在工业界，大多数团队不会从零开始设计NoC——而是使用成熟的商业NoC IP：</p>
 
@@ -188,15 +320,15 @@ function adaptive_routing(cur_x, cur_y, dst_x, dst_y, congestion_table):
             <li><strong>NetSpeed（已被Intel收购）</strong>：NetSpeed的NoC IP曾以可配置性和可视化设计工具著称。被Intel收购后，其技术被用于Intel的内部SoC设计。</li>
         </ul>
 
-        <h4>开源NoC</h4>
+        <h3>开源NoC</h3>
 
         <p><strong>OpenSoC Fabric</strong>是一个开源NoC生成框架，支持多种拓扑、路由算法和流量控制配置。虽然在商业级SoC中直接使用还有距离，但对于学术研究和原型验证是极好的工具。</p>
 
-        <h4>NoC性能分析</h4>
+        <h3>NoC性能分析</h3>
 
         <p><strong>BookSim</strong>是斯坦福大学开发的开源NoC模拟器，被学术界和工业界广泛用于NoC架构的早期评估。BookSim支持各种拓扑、路由算法、VC配置和流量模式，可以在架构探索阶段快速评估不同NoC配置的延迟和吞吐量。</p>
 
-        <h4>面向Chiplet的NoC</h4>
+        <h3>面向Chiplet的NoC</h3>
 
         <p>在Chiplet（小芯片）架构中，NoC的概念需要从片内扩展到片间。不同die之间通过UCIe、BoW（Bridge of Wires）等die-to-die接口连接。NoC-to-NoC桥接成为了一个新的设计问题——需要在物理层差异、协议差异和时钟域差异之间做转换。</p>
 
@@ -268,7 +400,7 @@ function adaptive_routing(cur_x, cur_y, dst_x, dst_y, congestion_table):
             <a href="index.html">📖 返回目录</a>
             <a href="21.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

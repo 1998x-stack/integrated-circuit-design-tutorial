@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第15章 模拟IC设计基础</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,10 +52,10 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第15章 模拟IC设计基础</h2>
+        <h1>第15章 模拟IC设计基础</h1>
 
         <p>大家好，我是你们的讲师。从这一章开始，我们的课程将进入一个全新的世界——<strong>模拟集成电路设计</strong>。如果你前14章都在学习数字电路——Verilog、综合、STA、物理设计——那你可能会觉得，"为什么我要学模拟？我是做数字的，模拟跟我有什么关系？"</p>
 
@@ -52,7 +63,7 @@
 
         <p>所以，无论你未来是数字工程师还是模拟工程师，理解模拟IC设计的基本概念，都会让你成为更好的芯片设计师。好，让我们从模拟设计的基本流程开始。</p>
 
-        <h3>15.1 模拟设计流程与工具</h3>
+        <h2>15.1 模拟设计流程与工具</h2>
 
         <p>模拟IC设计的流程和数字IC设计截然不同。数字设计追求"自动化"——写RTL，然后让EDA工具帮你完成综合、布局、布线。模拟设计则更像是"手工打造"——你用手画电路图，用手调晶体管尺寸，用手画版图。</p>
 
@@ -74,9 +85,58 @@
             <strong>给数字工程师的一个类比：</strong>模拟PDK就像是晶圆厂为你提供了"画笔、颜料和画布"——你是那个画家。而在数字设计中，PDK更像是"乐高积木的规格说明书"——你把标准单元拼在一起就行，不需要关心每个积木内部的细节。
         </div>
 
-        <h3>15.2 偏置电路与电流镜</h3>
+        <h2>15.2 偏置电路与电流镜</h2>
 
         <p>在模拟电路中，你需要为放大器、比较器、振荡器等模块提供精确的偏置电流。就像任何电子系统都需要稳定的电源一样，模拟电路需要稳定的、与工艺和温度无关的偏置电流。实现这一目标的核心电路就是<strong>电流镜（Current Mirror）</strong>。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-cm-title fig-cm-desc" viewBox="0 0 560 300" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-cm-title">简单电流镜的结构</title>
+                <desc id="fig-cm-desc">参考管 M1 的漏极与栅极短接成二极管连接，其栅压共同驱动镜像管 M2，两管源极接地；尺寸相同时输出电流即等于参考电流。</desc>
+                <rect width="560" height="300" fill="#f8fbf9"/>
+                <line x1="150" y1="60" x2="420" y2="60" stroke="#94a3b8" stroke-width="3"/>
+                <text x="430" y="64" font-size="13" fill="#475569">VDD</text>
+                <line x1="150" y1="250" x2="420" y2="250" stroke="#94a3b8" stroke-width="3"/>
+                <text x="430" y="254" font-size="13" fill="#475569">GND</text>
+                <g stroke="#0ea5e9" stroke-width="4">
+                    <line x1="180" y1="130" x2="180" y2="210"/>
+                    <line x1="380" y1="130" x2="380" y2="210"/>
+                </g>
+                <g stroke="#d06d4d" stroke-width="3">
+                    <line x1="168" y1="138" x2="168" y2="202"/>
+                    <line x1="368" y1="138" x2="368" y2="202"/>
+                </g>
+                <g stroke="#334155" stroke-width="2.5">
+                    <line x1="180" y1="130" x2="180" y2="90"/>
+                    <line x1="380" y1="130" x2="380" y2="90"/>
+                    <line x1="180" y1="210" x2="180" y2="250"/>
+                    <line x1="380" y1="210" x2="380" y2="250"/>
+                    <line x1="180" y1="90" x2="150" y2="90"/>
+                    <line x1="150" y1="90" x2="150" y2="170"/>
+                    <line x1="150" y1="170" x2="368" y2="170"/>
+                    <line x1="180" y1="60" x2="180" y2="90"/>
+                    <line x1="380" y1="60" x2="380" y2="90"/>
+                </g>
+                <g fill="#147f80">
+                    <polygon points="174,80 180,92 186,80"/>
+                    <polygon points="374,80 380,92 386,80"/>
+                </g>
+                <g fill="#334155">
+                    <circle cx="180" cy="90" r="4"/>
+                    <circle cx="150" cy="170" r="4"/>
+                </g>
+                <g font-size="13" fill="#147f80">
+                    <text x="192" y="78">Iref</text>
+                    <text x="392" y="78">Iout</text>
+                </g>
+                <g font-size="14" text-anchor="middle" fill="#0c4a6e">
+                    <text x="105" y="162">M1</text><text x="105" y="182" font-size="12">参考管</text>
+                    <text x="462" y="162">M2</text><text x="462" y="182" font-size="12">镜像管</text>
+                </g>
+                <text x="259" y="195" text-anchor="middle" font-size="12" fill="#d06d4d">栅极共连</text>
+            </svg>
+            <figcaption>简单电流镜：M1 漏极与栅极短接（二极管连接），输入参考电流 I<sub>ref</sub>；两管栅极共连，源极接地，因此 M2 复现同一栅压。尺寸相同时 I<sub>out</sub> = I<sub>ref</sub>，改变宽长比 W/L 即可得到成比例的输出电流。</figcaption>
+        </figure>
 
         <p><strong>简单电流镜</strong>是最基本的电流镜拓扑。两个相同尺寸的NMOS管共享同一个栅极电压，一个二极管连接（漏栅短接）作为参考支路，另一个作为输出支路。如果两个晶体管的宽长比（W/L）完全匹配，输出电流就等于参考电流。通过改变W/L的比例，你可以产生倍增或分频的电流。简单电流镜的缺点是输出电阻不高（仅ro），而且当输出端电压变化时，沟道长度调制效应会导致电流精度下降。</p>
 
@@ -92,11 +152,19 @@
             <strong>现实中的电流镜匹配：</strong>在版图上实现电流镜时，必须使用共质心（common-centroid）布局或指状交叉（interdigitation）布局来确保匹配。我曾见过一个项目，芯片在-40°C时电流镜的输出电流与设计值偏差了15%，最终定位的原因是电流镜晶体管没有做匹配布局，工艺梯度（process gradient）导致两个管子的阈值电压不同。修复方案——在版图上重新做匹配——花了三个月才完成新一轮流片验证。
         </div>
 
-        <h3>15.3 单级放大器</h3>
+        <h2>15.3 单级放大器</h2>
 
         <p>单级放大器是模拟IC设计的"砖块"——你用它来搭建更高阶的运放、比较器、缓冲器等电路。最基本的三种单级放大器拓扑是：<strong>共源（CS）</strong>、<strong>共栅（CG）</strong>和<strong>共漏（CD，即源极跟随器）</strong>。</p>
 
         <p><strong>共源放大器（Common-Source）</strong>是最常用的增益级。信号从栅极输入，从漏极输出。小信号增益约为gm·ro（或gm·Rout）。在简单的电阻负载CS放大器中，增益就是gm·RD。在电流源负载CS放大器中，增益大幅提升至gm·(ro1∥ro2)。CS放大器的输入电阻无穷大（MOS管栅极），输出电阻约为Rout。它提供了增益，但也在输入和输出之间引入了米勒电容（Miller capacitance）——Cgd会在频率响应中产生米勒倍增效应。</p>
+
+        <div class="math-equation" role="group" aria-label="共源放大器小信号增益">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="共源放大器增益公式，可横向滚动">
+                <math display="block" aria-label="A v 约等于负 g m 乘 R out">
+                    <mrow><msub><mi>A</mi><mi>v</mi></msub><mo>≈</mo><mo>−</mo><msub><mi>g</mi><mi>m</mi></msub><mo>·</mo><msub><mi>R</mi><mtext>out</mtext></msub></mrow>
+                </math>
+            </div>
+        </div>
 
         <p><strong>共栅放大器（Common-Gate）</strong>的栅极接AC地，信号从源极输入，从漏极输出。它的增益与CS类似（gm·Rout），但输入电阻很低（约1/gm），输出电阻与CS相当。共栅放大器的主要优势是<strong>没有米勒效应</strong>——因为输入和输出之间的寄生电容Cgd从栅极看到的是AC地，不会产生倍增。这让CG放大器在高频应用中很有价值。</p>
 
@@ -145,7 +213,7 @@
 
         <p>在实际设计中，我们经常把CS和CG组合在一起——这就是<strong>cascode结构</strong>——利用CS提供增益、CG提供高输出电阻和米勒消除。Cascode是模拟IC设计中最基础、最强大的"套路"之一。</p>
 
-        <h3>15.4 频率响应</h3>
+        <h2>15.4 频率响应</h2>
 
         <p>一个放大器不仅仅有低频增益——它在不同频率下的表现同样重要。当我们说一个放大器的"带宽"时，我们是在描述它对快速变化信号的响应能力。频率分析的核心工具是<strong>波特图（Bode plot）</strong>——展示了增益和相位随频率的变化。</p>
 
@@ -159,6 +227,50 @@
             <li><strong>相位裕度（Phase Margin）</strong>：在单位增益频率处，输出信号相对于输入信号的相位偏移与-180°之间的差值。相位裕度决定了系统的稳定性——通常需要至少45°，最好60°以上，以确保闭环稳定性。</li>
         </ul>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-bode-title fig-bode-desc" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-bode-title">单极点放大器的波特图示意</title>
+                <desc id="fig-bode-desc">低频增益平坦，在主导极点后以每十倍频 -20 分贝滚降，与 0 分贝线相交处即单位增益频率 GBW。</desc>
+                <rect width="640" height="320" fill="#f8fbf9"/>
+                <line x1="70" y1="270" x2="600" y2="270" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="70" y1="40" x2="70" y2="270" stroke="#94a3b8" stroke-width="2"/>
+                <text x="600" y="290" text-anchor="end" font-size="13" fill="#475569">频率（对数）</text>
+                <text x="66" y="36" text-anchor="end" font-size="13" fill="#475569">|Av| (dB)</text>
+                <line x1="70" y1="215" x2="600" y2="215" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <text x="64" y="219" text-anchor="end" font-size="12" fill="#475569">0 dB</text>
+                <path d="M90 85 H210 L480 215 L600 248" fill="none" stroke="#147f80" stroke-width="3.5"/>
+                <circle cx="210" cy="85" r="5" fill="#d06d4d"/>
+                <circle cx="480" cy="215" r="5" fill="#7461ba"/>
+                <g font-size="13">
+                    <text x="120" y="72" fill="#147f80">低频增益 ≈ gm·Rout</text>
+                    <text x="224" y="80" fill="#d06d4d">主导极点</text>
+                    <text x="492" y="210" fill="#7461ba" text-anchor="end">GBW（增益 0 dB）</text>
+                    <text x="345" y="132" fill="#53676d">-20 dB/dec</text>
+                </g>
+            </svg>
+            <figcaption>单极点近似下的增益曲线：低于主导极点时增益平坦，高一个十倍频程序降 20 dB，在 GBW 处降到 0 dB（单位增益）。图中曲线为教学示意，轴为对数频率下的定性形状。</figcaption>
+        </figure>
+
+        <p>在单级 CS 放大器中，单位增益频率 GBW 由跨导与负载电容决定：</p>
+
+        <div class="math-equation" role="group" aria-label="GBW 公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="GBW 公式，可横向滚动">
+                <math display="block" aria-label="GBW 等于 g m 除以 2 派 C L">
+                    <mrow><mtext>GBW</mtext><mo>=</mo><mfrac><msub><mi>g</mi><mi>m</mi></msub><mrow><mn>2</mn><mi>π</mi><msub><mi>C</mi><mi>L</mi></msub></mrow></mfrac></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>而米勒效应会把跨接在输入输出间的 C<sub>gd</sub> 折算到输入端，等效电容变为：</p>
+
+        <div class="math-equation" role="group" aria-label="米勒等效电容">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="米勒等效电容公式，可横向滚动">
+                <math display="block" aria-label="C in 等于 C g d 乘（1 加 A v）">
+                    <mrow><msub><mi>C</mi><mtext>in</mtext></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>g</mi><mi>d</mi></mrow></msub><mo>·</mo><mo>(</mo><mn>1</mn><mo>+</mo><msub><mi>A</mi><mi>v</mi></msub><mo>)</mo></mrow>
+                </math>
+            </div>
+        </div>
+
         <p><strong>米勒定理（Miller Theorem）</strong>在频率分析中极其重要。当一个阻抗Z连接在增益为-Av的放大器的输入和输出之间时，从输入端看，这个阻抗表现为Z/(1+Av)；从输出端看，表现为Z/(1+1/Av)≈Z。这就是为什么CS放大器的Cgd会被米勒倍增为Cgd·(1+Av)——输入端的有效电容大幅增加，导致主极点频率降低。这是模拟工程师在设计宽频放大器时面临的核心矛盾：增益越高，带宽越窄。</p>
 
         <p>零点也有<strong>左手平面（LHP）</strong>和<strong>右手平面（RHP）</strong>之分，这取决于它们在复平面上的位置。RHP零点会带来相位滞后（像极点一样），对稳定性特别有害——它会让相位裕度恶化，甚至导致振荡。</p>
@@ -167,7 +279,7 @@
             <strong>一个容易忽视的陷阱：</strong>频率响应中的次级极点和零点有时会被初学者忽略——"一个极点而已，我补偿好主极点就完了。"但在高速电路中，次级极点的位置往往决定了你的"相位裕度天花板"。如果次级极点距离GBW太近，你的系统可能永远达不到60°的相位裕度，无论你怎么补偿。在设计初期就建立完整的极点-零点图（pole-zero plot）是避免晚期痛苦的关键。
         </div>
 
-        <h3>15.5 噪声分析</h3>
+        <h2>15.5 噪声分析</h2>
 
         <p>任何电子系统都有噪声——这是物理世界的基本属性。在模拟IC设计中，噪声决定了你能处理的最小信号有多大，最终决定了系统的<strong>信噪比（SNR）</strong>限制。</p>
 
@@ -175,11 +287,27 @@
 
         <p><strong>热噪声（Thermal Noise）</strong>——来自于载流子的随机热运动，存在于所有电阻性元件中。一个电阻R的热噪声电压谱密度为<strong>4kTR</strong>（V²/Hz），其中k是玻尔兹曼常数，T是绝对温度。MOS管沟道的热噪声等效为4kT·γ/gm，其中γ是工艺相关的噪声因子（长沟道器件约2/3，短沟道器件更大）。热噪声是白噪声——在所有频率上密度相同。</p>
 
+        <div class="math-equation" role="group" aria-label="电阻热噪声谱密度">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="热噪声谱密度公式，可横向滚动">
+                <math display="block" aria-label="v n 平方等于 4 k T R，单位 V 平方每赫兹">
+                    <mrow><msup><msub><mi>v</mi><mi>n</mi></msub><mn>2</mn></msup><mo>=</mo><mn>4</mn><mi>k</mi><mi>T</mi><mi>R</mi><mtext>&#8195;（V²/Hz）</mtext></mrow>
+                </math>
+            </div>
+        </div>
+
         <p><strong>闪烁噪声（Flicker Noise，也称1/f噪声）</strong>——来自于载流子在栅氧化层与硅界面附近被随机捕获和释放。这种噪声功率谱密度与频率成反比（1/f），在低频区域占主导。MOS管中，PMOS的闪烁噪声通常比NMOS小（因为空穴的捕获概率更低——PMOS的载流子在距离界面更远的"埋沟"中运动）。在设计低频电路（如音频放大器、生物信号检测电路）时，闪烁噪声是主要限制因素。</p>
 
         <p>为了比较不同放大器的噪声性能，我们通常计算<strong>输入参考噪声（Input-Referred Noise）</strong>——把所有内部噪声源等效为输入端的一个噪声电压源（或电流源）。这样你就可以说："这个放大器的输入参考噪声是5nV/√Hz"——这意味着在1Hz带宽内，等效到输入端的噪声均方根值是5nV。</p>
 
         <p>在通信系统中，还有一个重要指标——<strong>噪声系数（Noise Figure, NF）</strong>。NF = 10·log₁₀(输入SNR / 输出SNR)，以dB表示。NF越小，说明放大器引入的额外噪声越少。对于接收机前端的LNA（低噪声放大器），NF通常要求在1dB以下——这是一个非常苛刻的要求。</p>
+
+        <div class="math-equation" role="group" aria-label="噪声系数定义式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="噪声系数公式，可横向滚动">
+                <math display="block" aria-label="NF 等于 10 log 以 10 为底，括号内为输入信噪比除以输出信噪比">
+                    <mrow><mtext>NF</mtext><mo>=</mo><mn>10</mn><msub><mi>log</mi><mn>10</mn></msub><mo>(</mo><mfrac><msub><mtext>SNR</mtext><mtext>in</mtext></msub><msub><mtext>SNR</mtext><mtext>out</mtext></msub></mfrac><mo>)</mo></mrow>
+                </math>
+            </div>
+        </div>
 
         <pre><code>SPICE网表示例：共源放大器 .ac 分析
 * 共源放大器 — 噪声和频率特性
@@ -214,7 +342,7 @@ VIN vin 0 DC 0.9 AC 1
             <strong>真实的"踩坑"故事：</strong>2019年我参与一个生物传感器芯片项目。芯片在实验室测试时，低频（0.1-10Hz）噪声比仿真值高了6dB，导致传感器无法检测到微弱的心电信号。团队花了整整三周排查——我们换了PCB、换了测试环境、换了探针台——最终发现是仿真时没有包含闪烁噪声的KF参数。PDK中的BSIM模型默认设置了KF=0（即忽略1/f噪声），因为PDK开发团队认为"最近设计的都是RF电路，不关心低频噪声"。而我们的传感器工作频率是0.1-100Hz——1/f噪声恰恰是决定系统性能的关键。从那以后，我在仿真低频电路时做的第一件事就是检查MOS模型的KF和AF参数是否被正确设置。一个小小的模型参数，可以毁掉一整颗芯片。
         </div>
 
-        <h3>15.6 本章小结</h3>
+        <h2>15.6 本章小结</h2>
 
         <p>这一章我们进入了模拟IC设计的世界。我们了解了模拟设计的基本流程——从原理图设计、SPICE仿真、版图设计到DRC/LVS和寄生提取。我们学习了电流镜这一最基础的模拟构建块，知道了简单电流镜、cascode、Wilson和wide-swing cascode的优劣取舍。我们深入分析了CS、CG、CD三种单级放大器的增益和阻抗特性，并看到了米勒效应如何影响频率响应。最后，我们探讨了噪声——热噪声和闪烁噪声——以及它们如何决定系统的信噪比极限。</p>
 
@@ -227,7 +355,7 @@ VIN vin 0 DC 0.9 AC 1
             <a href="index.html">📖 返回目录</a>
             <a href="16.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

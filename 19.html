@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第19章 SoC架构设计</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第19章 SoC架构设计</h2>
+        <h1>第19章 SoC架构设计</h1>
 
         <p>大家好，我是你们的讲师。欢迎回到我们的课程。从这一章开始，我们将正式进入系统级设计的领域。如果说前18章我们在讲"砖块"——晶体管怎么工作、逻辑门怎么搭建、Verilog怎么写、时序怎么分析——那么从这一章起，我们要讨论的是"如何设计一栋完整的建筑"。这个建筑，就是SoC（System-on-Chip，片上系统）。</p>
 
         <p>如果你用过任何一部智能手机，那你每天都在使用SoC——高通骁龙、联发科天玑、苹果A系列芯片，它们都是一个完整的SoC：把CPU、GPU、内存控制器、ISP（图像信号处理器）、NPU（神经网络处理器）、Modem（调制解调器）等几十个功能模块，全部集成到一颗芯片上。SoC架构设计的核心问题就是——<strong>如何在一颗芯片上，把这么多功能模块有机地组合起来，让它们高效协同工作，同时控制功耗、面积和成本</strong>。这是一个系统工程问题，远不止是把IP模块"拼在一起"那么简单。</p>
 
-        <h3>19.1 SoC架构要素</h3>
+        <h2>19.1 SoC架构要素</h2>
 
         <p>一个典型的SoC包含哪些要素？我们从最基本的组成说起：</p>
 
@@ -64,11 +75,40 @@
 
         <p>在做SoC架构决策时，设计师面临的核心权衡可以用三个字母概括：<strong>PPA——Performance（性能）、Power（功耗）、Area（面积）</strong>。这三者就像三个方向互相拉扯的力：你想跑得更快，往往需要更大的面积和更高的功耗；你想省电，就得牺牲性能。SoC架构师的核心工作，就是在这个三维空间中找到一个"最优解"——而且你通常还需要加上第四个维度：<strong>Time to Market（上市时间）</strong>。</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-soc-title fig-soc-desc" viewBox="0 0 660 260" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-soc-title">典型 SoC 架构框图</title>
+                <desc id="fig-soc-desc">多个主设备（CPU 集群、GPU、NPU、ISP、Modem）经互连架构连接到底层从设备（DDR 控制器、片内 SRAM、低带宽外设、安全引擎）。</desc>
+                <rect width="660" height="260" rx="16" fill="#f6fbf7"/>
+                <text x="16" y="20" font-size="12" fill="#1e293b">主设备（Masters）</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                        <rect x="35" y="30" width="110" height="46" rx="8"/><rect x="155" y="30" width="110" height="46" rx="8"/><rect x="275" y="30" width="110" height="46" rx="8"/><rect x="395" y="30" width="110" height="46" rx="8"/><rect x="515" y="30" width="110" height="46" rx="8"/>
+                    </g>
+                    <text x="90" y="58">CPU 集群</text><text x="210" y="58">GPU</text><text x="330" y="58">NPU</text><text x="450" y="58">ISP</text><text x="570" y="58">Modem</text>
+                </g>
+                <rect x="35" y="106" width="590" height="36" rx="9" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                <text x="330" y="130" font-size="13" text-anchor="middle" fill="#1e293b">互连架构（AMBA：AXI / Crossbar / NoC）</text>
+                <g stroke="#147f80" stroke-width="2" fill="none">
+                    <path d="M90 76 v30"/><path d="M210 76 v30"/><path d="M330 76 v30"/><path d="M450 76 v30"/><path d="M570 76 v30"/>
+                    <path d="M114 142 v26"/><path d="M258 142 v26"/><path d="M402 142 v26"/><path d="M546 142 v26"/>
+                </g>
+                <text x="16" y="184" font-size="12" fill="#1e293b">从设备（Slaves）</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2">
+                        <rect x="49" y="192" width="130" height="46" rx="8"/><rect x="193" y="192" width="130" height="46" rx="8"/><rect x="337" y="192" width="130" height="46" rx="8"/><rect x="481" y="192" width="130" height="46" rx="8"/>
+                    </g>
+                    <text x="114" y="220">DDR 控制器</text><text x="258" y="220">片内 SRAM</text><text x="402" y="220">低带宽外设</text><text x="546" y="220">安全引擎</text>
+                </g>
+            </svg>
+            <figcaption>典型 SoC 架构：主设备经统一互连架构访问从设备；互连是带宽与延迟的瓶颈点。模块数量与接口宽度为示意。</figcaption>
+        </figure>
+
         <div class="tip">
             <strong>一个现实中的例子：</strong>2025年的旗舰手机SoC通常在150-200 mm²的硅面积内集成超过200亿个晶体管。如果全部火力全开，功耗会超过30W——但手机不能承受这个热量。所以SoC必须依赖复杂的电源管理（DVFS、power gating、clock gating）和任务调度，让不同的模块"轮流工作"而非"同时工作"。这就是为什么你的手机在玩大型游戏时会发热——因为GPU、CPU和NPU同时在高负载下运行了。
         </div>
 
-        <h3>19.2 处理器选型</h3>
+        <h2>19.2 处理器选型</h2>
 
         <p>处理器核是SoC的灵魂。选什么样的处理器核，基本上决定了这颗SoC的市场定位。</p>
 
@@ -143,7 +183,7 @@
             </tbody>
         </table>
 
-        <h3>19.3 总线与互连</h3>
+        <h2>19.3 总线与互连</h2>
 
         <p>在SoC中，所有模块都需要某种方式互相通信。这个"通信网络"就是SoC的互连架构。ARM主导的<strong>AMBA（Advanced Microcontroller Bus Architecture）</strong>是事实上的行业标准。</p>
 
@@ -160,8 +200,38 @@
         <h4>Bus Matrix vs Crossbar</h4>
 
         <p>当SoC的主设备（masters）数量增多时，简单的共享总线会变成瓶颈。解决方案包括总线矩阵（bus matrix）和交叉开关（crossbar）：</p>
-
         <p><strong>总线矩阵</strong>允许多个主设备同时访问不同的从设备——但每个从设备仍然只能被一个主设备访问。这是ARM NIC-400/NIC-450等互连IP的核心架构。<strong>交叉开关</strong>更进一步，它允许任何主设备访问任何从设备，并且允许多个主设备同时访问不同从设备，实现真正的并行通信。交叉开关的面积和功耗随端口数平方增长，因此对于大型SoC，还需要更高效的方案——我们下一章要讨论的NoC。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-ic-title fig-ic-desc" viewBox="0 0 660 180" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-ic-title">互连架构的四种形态</title>
+                <desc id="fig-ic-desc">共享总线、总线矩阵、交叉开关与片上网络在并行度与可扩展性上逐步提升。</desc>
+                <rect width="660" height="180" rx="16" fill="#f6fbf7"/>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <text x="90" y="26">共享总线</text><text x="250" y="26">总线矩阵</text><text x="410" y="26">交叉开关</text><text x="570" y="26">片上网络</text>
+                </g>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="1.5">
+                    <rect x="30" y="40" width="20" height="16" rx="4"/><rect x="80" y="40" width="20" height="16" rx="4"/><rect x="130" y="40" width="20" height="16" rx="4"/>
+                    <rect x="190" y="40" width="20" height="16" rx="4"/><rect x="240" y="40" width="20" height="16" rx="4"/><rect x="290" y="40" width="20" height="16" rx="4"/>
+                    <rect x="350" y="40" width="20" height="16" rx="4"/><rect x="400" y="40" width="20" height="16" rx="4"/><rect x="450" y="40" width="20" height="16" rx="4"/>
+                    <rect x="510" y="120" width="120" height="40" rx="8"/>
+                </g>
+                <g stroke="#147f80" stroke-width="2" fill="none">
+                    <line x1="30" y1="90" x2="150" y2="90"/>
+                    <line x1="190" y1="90" x2="310" y2="90"/><line x1="190" y1="104" x2="310" y2="104"/>
+                    <line x1="350" y1="90" x2="470" y2="90"/><line x1="350" y1="104" x2="470" y2="104"/><line x1="350" y1="118" x2="470" y2="118"/>
+                </g>
+                <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="1.5">
+                    <rect x="60" y="110" width="20" height="16" rx="4"/><rect x="120" y="110" width="20" height="16" rx="4"/>
+                    <rect x="220" y="110" width="20" height="16" rx="4"/><rect x="280" y="110" width="20" height="16" rx="4"/>
+                    <rect x="380" y="132" width="20" height="16" rx="4"/><rect x="440" y="132" width="20" height="16" rx="4"/>
+                </g>
+                <g font-size="11" fill="#475569" text-anchor="middle">
+                    <text x="90" y="150">单条总线串行</text><text x="250" y="150">多总线并行</text><text x="410" y="150">全连接</text><text x="570" y="150">路由器网格</text>
+                </g>
+            </svg>
+            <figcaption>互连演进：共享总线 → 总线矩阵 → 交叉开关 → 片上网络，并行度与可扩展性递增、面积/功耗代价也随之上升。图标为概念示意。</figcaption>
+        </figure>
 
         <pre><code>// AXI4读事务时序示例描述
 // 假设：ACLK = 1GHz, 读地址通道和数据通道独立
@@ -184,7 +254,7 @@
 // AXI4的关键在于：主设备无需等待前一个读完成即可发出新地址
 // -> outstanding transactions 实现流水</code></pre>
 
-        <h3>19.4 存储层次与MMU</h3>
+        <h2>19.4 存储层次与MMU</h2>
 
         <p>处理器的性能增长速度远远超过了DRAM的延迟改善速度——这就是著名的<strong>"存储墙"（Memory Wall）</strong>问题。为了弥合这个差距，SoC必须设计精密的缓存层次结构。</p>
 
@@ -198,6 +268,64 @@
             <li><strong>L3缓存（系统缓存）</strong>：所有核心共享，位于一致性域中。典型大小2MB-32MB，延迟30-60个时钟周期。L3是降低DDR访问频率的最重要滤波器。</li>
         </ul>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-cache-title fig-cache-desc" viewBox="0 0 660 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-cache-title">典型 SoC 缓存层次</title>
+                <desc id="fig-cache-desc">每个核心有私有 L1 与 L2，多个核心共享 L3 系统缓存，最后访问片外 DRAM；越往下容量越大、延迟越高。</desc>
+                <rect width="660" height="210" rx="16" fill="#f6fbf7"/>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                        <rect x="40" y="24" width="100" height="34" rx="7"/><rect x="180" y="24" width="100" height="34" rx="7"/><rect x="320" y="24" width="100" height="34" rx="7"/><rect x="460" y="24" width="100" height="34" rx="7"/>
+                    </g>
+                    <text x="90" y="45">Core0 + L1</text><text x="230" y="45">Core1 + L1</text><text x="370" y="45">Core2 + L1</text><text x="510" y="45">Core3 + L1</text>
+                    <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2">
+                        <rect x="110" y="78" width="160" height="34" rx="7"/><rect x="390" y="78" width="160" height="34" rx="7"/>
+                    </g>
+                    <text x="190" y="99">L2（私有/小簇共享）</text><text x="470" y="99">L2（私有/小簇共享）</text>
+                </g>
+                <rect x="40" y="132" width="580" height="32" rx="8" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                <text x="330" y="153" font-size="12" text-anchor="middle" fill="#1e293b">L3 系统缓存（全核共享，一致性域）</text>
+                <rect x="180" y="176" width="300" height="26" rx="8" fill="#e7dcff" stroke="#8a6ee0" stroke-width="2"/>
+                <text x="330" y="194" font-size="12" text-anchor="middle" fill="#1e293b">片外 DRAM（延迟高、容量大）</text>
+                <g stroke="#147f80" stroke-width="2" fill="none"><path d="M330 130 v-18"/><path d="M330 176 v-12"/></g>
+            </svg>
+            <figcaption>缓存层次：每核私有 L1/L2，多核共享 L3，再向下到片外 DRAM；容量与延迟逐级递升。容量区间与核数均为示意。</figcaption>
+        </figure>
+
+        <p>缓存的平均访问时间可以用 AMAT（Average Memory Access Time）估算：</p>
+
+        <div class="math-equation" role="group" aria-label="平均访存时间公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="平均访存时间公式，可横向滚动">
+                <math display="block" aria-label="AMAT 等于命中时间 加 缺失率 乘 缺失代价">
+                    <mrow><mtext>AMAT</mtext><mo>=</mo><msub><mi>T</mi><mtext>hit</mtext></msub><mo>+</mo><mtext>MissRate</mtext><mo>×</mo><msub><mi>T</mi><mtext>miss</mtext></msub></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>其中 T<sub>hit</sub> 为命中时间，MissRate 为缺失率，T<sub>miss</sub> 为缺失代价（访问下一级甚至 DRAM 的时间）。这也是为什么多级缓存的关键在于把绝大多数访问拦在 L1/L2，而不是让 DRAM 的高延迟主导平均性能。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：AMAT 估算器</strong>（输入为教学示意值）</p>
+            <label>命中时间 T<sub>hit</sub> (ns)：<input type="number" id="amat-hit" value="1" min="0" step="0.1" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">缺失率 (%)：<input type="number" id="amat-miss" value="2" min="0" max="100" step="0.5" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">缺失代价 T<sub>miss</sub> (ns)：<input type="number" id="amat-penalty" value="80" min="0" step="1" style="width:6rem;"></label>
+            <p><button type="button" id="amat-calc">计算 AMAT</button> <output id="amat-out" aria-live="polite">AMAT = — ns（点击计算）</output></p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('amat-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var hit = parseFloat(document.getElementById('amat-hit').value) || 0;
+            var miss = parseFloat(document.getElementById('amat-miss').value) || 0;
+            var pen = parseFloat(document.getElementById('amat-penalty').value) || 0;
+            var out = document.getElementById('amat-out');
+            var amat = hit + (miss / 100) * pen;
+            out.textContent = 'AMAT ≈ ' + amat.toFixed(2) + ' ns（命中 ' + hit + ' + 缺失率 ' + miss + '% × ' + pen + '）';
+          });
+        })();
+        </script>
+
         <h4>缓存一致性</h4>
 
         <p>在多核系统中，一个核心写了某个内存地址，另一个核心必须能看到这个写入。如果没有缓存一致性协议，就会出现"脏读"——一个核心读到的是另一个核心修改前的旧数据。</p>
@@ -208,7 +336,7 @@
 
         <p>MMU（Memory Management Unit，内存管理单元）负责虚拟地址到物理地址的转换。这为操作系统提供了每个进程独立地址空间的能力——进程A无法访问进程B的内存。TLB（Translation Lookaside Buffer）是MMU内部的"页表缓存"，加速地址转换。TLB miss对性能的影响非常大——一次TLB miss可能需要几十甚至上百个时钟周期去查页表。</p>
 
-        <h3>19.5 系统外设集成</h3>
+        <h2>19.5 系统外设集成</h2>
 
         <p>一个SoC不止有CPU和内存。一个完整的应用SoC需要大量系统级外设：</p>
 
@@ -231,7 +359,7 @@
             <a href="index.html">📖 返回目录</a>
             <a href="20.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

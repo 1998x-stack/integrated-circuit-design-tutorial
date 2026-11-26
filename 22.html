@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第22章 高速接口设计</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第22章 高速接口设计</h2>
+        <h1>第22章 高速接口设计</h1>
 
         <p>大家好，我是你们的讲师。从前面的章节你应该已经理解了一个SoC的内部世界有多复杂：多核CPU、GPU、NPU、片内存储、NoC互联——所有这些都挤在一颗芯片上。但一颗SoC不可能独自工作——它必须与外部世界通信：连接DRAM、和电路板上的其他芯片对话、与人类的显示器交互、接入网络。这些"对外通信"的功能，就是由<strong>高速接口（High-Speed I/O）</strong>来完成的。</p>
 
         <p>高速接口设计是芯片设计中最"硬核"的领域之一——它跨越了数字逻辑、模拟电路、信号完整性、通信协议和系统架构等多个技术领域。一颗SoC上的高速接口PHY（物理层），往往是最难设计、最容易出问题、也是最贵（按面积算）的模块之一。这一章我们就来拆解高速接口的设计原理和工程实践。</p>
 
-        <h3>22.1 SerDes基础</h3>
+        <h2>22.1 SerDes基础</h2>
 
         <p>在2000年代以前，芯片之间通信大量使用<strong>并行总线</strong>——比如并行ATA（PATA）、并行PCI、并行DDR。但随着数据率的提升，并行总线的瓶颈越来越明显：</p>
 
@@ -62,6 +73,40 @@
 
         <p>解决方案是<strong>SerDes（Serializer/Deserializer，串行器/解串器）</strong>——把并行数据转换成高速串行比特流，通过一对差分信号线传输，在接收端再恢复为并行数据。PCIe、USB 3.x/4、SATA、Ethernet、MIPI——所有这些高速接口的物理层本质上都是SerDes。</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-serdes-title fig-serdes-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-serdes-title">SerDes 数据通路</title>
+                <desc id="fig-serdes-desc">发送端先并行转串行并驱动差分信道，接收端经前端均衡与 CDR 采样后恢复为并行数据。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <text x="120" y="30" font-size="12" text-anchor="middle" fill="#475569">发送端 TX</text>
+                <text x="340" y="30" font-size="12" text-anchor="middle" fill="#475569">信道</text>
+                <text x="560" y="30" font-size="12" text-anchor="middle" fill="#475569">接收端 RX</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                        <rect x="30" y="70" width="95" height="56" rx="8"/><rect x="135" y="70" width="95" height="56" rx="8"/>
+                    </g>
+                    <text x="77" y="94">并行→串行</text><text x="77" y="112" font-size="11" fill="#475569">Serializer</text>
+                    <text x="182" y="94">TX 驱动</text><text x="182" y="112" font-size="11" fill="#475569">均衡/预加重</text>
+                    <rect x="250" y="70" width="160" height="56" rx="8" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                    <text x="330" y="94">差分信道</text><text x="330" y="112" font-size="11" fill="#475569">封装 / PCB / 电缆</text>
+                    <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2">
+                        <rect x="430" y="70" width="95" height="56" rx="8"/><rect x="535" y="70" width="95" height="56" rx="8"/>
+                    </g>
+                    <text x="477" y="94">RX 前端</text><text x="477" y="112" font-size="11" fill="#475569">CTLE / DFE</text>
+                    <text x="582" y="94">CDR / 采样</text><text x="582" y="112" font-size="11" fill="#475569">串行→并行</text>
+                </g>
+                <g stroke="#147f80" stroke-width="2.5" fill="none">
+                    <path d="M10 98 h16"/><path d="M125 98 h10"/><path d="M230 98 h18"/><path d="M410 98 h18"/><path d="M525 98 h10"/><path d="M630 98 h40"/>
+                </g>
+                <g fill="#147f80">
+                    <path d="M26 92 l8 6 -8 6z"/><path d="M135 92 l8 6 -8 6z"/><path d="M248 92 l8 6 -8 6z"/><path d="M428 92 l8 6 -8 6z"/><path d="M535 92 l8 6 -8 6z"/><path d="M670 92 l8 6 -8 6z"/>
+                </g>
+                <text x="8" y="150" font-size="11" fill="#475569">并行数据</text>
+                <text x="640" y="150" font-size="11" fill="#475569">并行数据</text>
+            </svg>
+            <figcaption>SerDes 数据通路：并行→串行→差分信道→前端均衡→CDR 采样→并行，收发两端的均衡策略共同决定链路裕量。模块虚线划分与尺度为示意。</figcaption>
+        </figure>
+
         <h4>编码方案</h4>
 
         <p>串行数据在传输前通常要进行编码：</p>
@@ -72,15 +117,69 @@
             <li><strong>128b/130b</strong>：PCIe Gen5/Gen6使用的编码，效率98.5%。</li>
         </ul>
 
+        <p>编码效率与调制阶数共同决定了“线路速率”中能携带多少有效数据：</p>
+
+        <div class="math-equation" role="group" aria-label="编码效率与每符号比特数公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="编码效率与每符号比特数公式，可横向滚动">
+                <math display="block" aria-label="有效数据率等于线路速率乘 k 除 n；每符号比特数等于以 2 为底 M 的对数">
+                    <mrow><msub><mi>R</mi><mtext>eff</mtext></msub><mo>=</mo><msub><mi>R</mi><mtext>line</mtext></msub><mo>×</mo><mfrac><mi>k</mi><mi>n</mi></mfrac><mo>,</mo><mspace width="0.7em"/><msub><mi>b</mi><mtext>sym</mtext></msub><mo>=</mo><msub><mo>log</mo><mn>2</mn></msub><mi>M</mi></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>其中 k/n 是编码效率（如 8b/10b 为 8/10 = 80%），M 是调制电平数（NRZ 为 2，PAM4 为 4）。比如 PAM4 每符号携带 log₂4 = 2 bit；而 64b/66b 编码的效率为 64/66 ≈ 97%，远高于 8b/10b。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：有效数据率估算</strong>（输入为教学示意值）</p>
+            <label>线路速率 (GT/s)：<input type="number" id="ser-rate" value="32" min="0" step="1" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">编码效率 (%)：<input type="number" id="ser-eff" value="98.5" min="1" max="100" step="0.5" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">每符号比特：<input type="number" id="ser-bps" value="1" min="1" max="4" step="1" style="width:5rem;"></label>
+            <p><button type="button" id="ser-calc">计算有效数据率</button> <output id="ser-out" aria-live="polite">有效数据率 = — Gbps（点击计算）</output></p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('ser-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var rate = parseFloat(document.getElementById('ser-rate').value) || 0;
+            var eff = parseFloat(document.getElementById('ser-eff').value) || 0;
+            var bps = parseFloat(document.getElementById('ser-bps').value) || 1;
+            var out = document.getElementById('ser-out');
+            var res = rate * bps * (eff / 100);
+            out.textContent = '有效数据率 ≈ ' + res.toFixed(1) + ' Gbps（' + rate + ' × ' + bps + ' × ' + eff + '%）';
+          });
+        })();
+        </script>
+
         <h4>调制方式</h4>
 
         <p>传统SerDes使用<strong>NRZ（Non-Return-to-Zero）</strong>调制——高电平表示"1"，低电平表示"0"，每个符号（symbol）携带1比特信息。数据率就等于波特率。NRZ在当前高速接口中的极限大约在30-32 Gbps左右——再高的话，信道损耗会把信号"吃掉"。</p>
 
         <p><strong>PAM4（4-Level Pulse Amplitude Modulation）</strong>是打破这个极限的关键技术：用4个不同的电压电平表示2比特（00/01/10/11），每个符号携带2比特信息。在相同的波特率下，PAM4的数据率是NRZ的两倍。PCIe Gen6（64 GT/s）、400G Ethernet都采用了PAM4。代价是什么？信号裕量（eye margin）只有NRZ的1/3，对噪声和失真更敏感。</p>
 
+        <p><strong>PAM4（4-Level Pulse Amplitude Modulation）</strong>是打破这个极限的关键技术：用4个不同的电压电平表示2比特（00/01/10/11），每个符号携带2比特信息。在相同的波特率下，PAM4的数据率是NRZ的两倍。PCIe Gen6（64 GT/s）、400G Ethernet都采用了PAM4。代价是什么？信号裕量（eye margin）只有NRZ的1/3，对噪声和失真更敏感。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-pam-title fig-pam-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pam-title">NRZ 与 PAM4 波形对比</title>
+                <desc id="fig-pam-desc">NRZ 用两个电平每符号携带 1 比特，PAM4 用四个电平每符号携带 2 比特但电平间距更小。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="26" font-size="12" fill="#1e293b">NRZ：2 电平，1 bit/符号</text>
+                <g stroke="#cfe0d4" stroke-width="1"><line x1="20" y1="40" x2="300" y2="40"/><line x1="20" y1="90" x2="300" y2="90"/></g>
+                <path d="M30 40 H80 V90 H130 V40 H230 V90 H280" fill="none" stroke="#147f80" stroke-width="3"/>
+                <text x="20" y="118" font-size="11" fill="#475569">bit：1 0 1 1 0</text>
+                <text x="360" y="26" font-size="12" fill="#1e293b">PAM4：4 电平，2 bit/符号</text>
+                <g stroke="#cfe0d4" stroke-width="1"><line x1="360" y1="40" x2="660" y2="40"/><line x1="360" y1="70" x2="660" y2="70"/><line x1="360" y1="100" x2="660" y2="100"/><line x1="360" y1="130" x2="660" y2="130"/></g>
+                <path d="M360 40 H435 V100 H510 V130 H585 V70 H660" fill="none" stroke="#8a6ee0" stroke-width="3"/>
+                <text x="360" y="158" font-size="11" fill="#475569">符号：11 01 00 10（每级间距更小）</text>
+                <text x="20" y="186" font-size="11" fill="#475569">两种调制的电平/时间尺度为示意；实际眼图需叠加大量比特周期。</text>
+            </svg>
+            <figcaption>NRZ 与 PAM4：相同波特率下 PAM4 数据率翻倍，但电平间距降到 1/3，对噪声、失真与均衡提出更高要求。</figcaption>
+        </figure>
+
         <p><strong>眼图（Eye Diagram）</strong>：把接收到的信号按比特周期重叠显示在示波器上，形成的图案看起来像睁开的"眼睛"。眼图是衡量高速链路信号质量最直观的工具——眼睛睁得越大，表示信号质量越好。</p>
 
-        <h3>22.2 CDR与时钟恢复</h3>
+        <h2>22.2 CDR与时钟恢复</h2>
 
         <p>在串行通信中，收发两端没有独立的时钟信号线——时钟信息必须从数据流中提取出来。这就是<strong>CDR（Clock and Data Recovery，时钟数据恢复）</strong>的任务。</p>
 
@@ -102,7 +201,7 @@
 
         <p>CDR的抖动性能有三个关键指标：<strong>抖动容忍度（Jitter Tolerance）</strong>——CDR在多大的输入抖动下仍然能正确恢复数据；<strong>抖动传输（Jitter Transfer）</strong>——输入抖动有多少被传递到了恢复的时钟上；<strong>抖动生成（Jitter Generation）</strong>——CDR自己产生了多少额外抖动。</p>
 
-        <h3>22.3 均衡技术</h3>
+        <h2>22.3 均衡技术</h2>
 
         <p>当信号从发送端经过PCB走线、连接器、电缆到达接收端时，它会经历严重的<strong>信道损耗</strong>（channel loss）。主要的损耗来源包括：</p>
 
@@ -121,7 +220,37 @@
 
         <p>在TX端做均衡还是在RX端做？TX均衡（pre-emphasis/de-emphasis）的好处是不需要反馈路径，实现简单；RX均衡（CTLE+DFE）能更好地根据信道特性做针对性的补偿。现代高速接口通常同时使用TX和RX均衡——<strong>协议协商阶段</strong>（link training）中，收发两端会交换均衡器配置参数，找到最佳的"TX+CTLE+DFE"组合。</p>
 
-        <h3>22.4 主流接口协议</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-eq-title fig-eq-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-eq-title">高速链路的均衡链路</title>
+                <desc id="fig-eq-desc">发送端 FFE 预加重补偿信道低通损耗，接收端 CTLE 再提升高频，DFE 用已判决比特抵消后体码间干扰。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <rect x="20" y="64" width="110" height="52" rx="8" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                    <text x="75" y="88">TX FFE</text><text x="75" y="106" font-size="11" fill="#475569">去加重</text>
+                    <rect x="168" y="64" width="122" height="52" rx="8" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                    <text x="229" y="88">信道</text><text x="229" y="106" font-size="11" fill="#475569">低通损耗 / ISI</text>
+                    <rect x="328" y="64" width="102" height="52" rx="8" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                    <text x="379" y="88">RX CTLE</text><text x="379" y="106" font-size="11" fill="#475569">高频提升</text>
+                    <rect x="492" y="64" width="102" height="52" rx="8" fill="#e7dcff" stroke="#8a6ee0" stroke-width="2"/>
+                    <text x="543" y="88">判决器</text><text x="543" y="106" font-size="11" fill="#475569">采样/输出</text>
+                </g>
+                <circle cx="460" cy="90" r="12" fill="#fff" stroke="#147f80" stroke-width="2"/>
+                <text x="460" y="95" font-size="13" text-anchor="middle" fill="#147f80">Σ</text>
+                <g stroke="#147f80" stroke-width="2.5" fill="none">
+                    <path d="M130 90 h38"/><path d="M290 90 h38"/><path d="M430 90 h18"/><path d="M472 90 h20"/><path d="M594 90 h56"/>
+                    <path d="M594 116 v28 h-134 v-30"/>
+                </g>
+                <g fill="#147f80">
+                    <path d="M166 84 l8 6 -8 6z"/><path d="M326 84 l8 6 -8 6z"/><path d="M490 84 l8 6 -8 6z"/><path d="M648 84 l8 6 -8 6z"/>
+                </g>
+                <text x="540" y="162" font-size="11" text-anchor="middle" fill="#475569">DFE 反馈：用已判决比特抵消后体 ISI</text>
+                <text x="30" y="162" font-size="11" fill="#475569">预加重提升高频、压低低频</text>
+            </svg>
+            <figcaption>均衡链路：TX FFE（预加重）与信道低通反向，RX CTLE 补偿信道高频损耗，DFE 用已判决比特消除后体码间干扰。滤波器阶数与尺度为示意。</figcaption>
+        </figure>
+
+        <h2>22.4 主流接口协议</h2>
 
         <p>这里我们对几种最重要的高速接口协议做一个全景式的比较：</p>
 
@@ -231,7 +360,7 @@
             </tbody>
         </table>
 
-        <h3>22.5 信号完整性与仿真</h3>
+        <h2>22.5 信号完整性与仿真</h2>
 
         <p>高速接口设计一半的工作是"通信协议和数字逻辑"，另一半是<strong>信号完整性（Signal Integrity，SI）</strong>。你设计了一个完美的数字逻辑——但走线太长、阻抗不连续、串扰太大——芯片在真实系统中就是跑不起来。</p>
 
@@ -315,7 +444,7 @@ function measure_eye(samples[], UI_width, resolution):
             <a href="index.html">📖 返回目录</a>
             <a href="23.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

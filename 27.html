@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第27章 RISC-V与开源芯片 | 集成电路</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html" class="active">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第27章 RISC-V与开源芯片</h2>
+        <h1>第27章 RISC-V与开源芯片</h1>
 
         <p>大家好，我是你们的讲师。想象一下：如果某一天，全球所有芯片公司使用的指令集架构——无论是ARM还是x86——突然需要支付高昂的授权费才能继续使用，而某些指令集的所有者甚至有权决定不让你使用。这听起来不可思议？但这恰恰就是芯片行业过去四十年的常态。直到<strong>RISC-V</strong>的出现。</p>
 
         <p>RISC-V的意义远超一个"免费的ISA"——它正在重塑整个芯片产业的权力结构。从IoT微控制器到服务器级CPU，从大学课堂到量产芯片，RISC-V的生态在过去几年以令人眼花缭乱的速度扩张。2025-2026年，RISC-V已经走出了"学术界玩具"的阶段，开始在IoT、边缘AI、汽车电子、甚至HPC领域形成真正的产业影响力。这一章，我们从头来理解RISC-V的完整图景——从ISA基础到开源处理器实现，从工具链到产业生态。</p>
 
-        <h3>27.1 RISC-V指令集架构</h3>
+        <h2>27.1 RISC-V指令集架构</h2>
 
         <p>RISC-V诞生于2010年，加州大学伯克利分校的Krste Asanović、Yunsup Lee和Andrew Waterman三人发起的一个项目。初衷很简单：学术界需要一个开放、简洁、可扩展的指令集，用于教学和研究。ARM的指令集授权费用太贵，x86完全封闭，而当时已有的开放ISA（如OpenRISC）设计质量不够好。于是他们决定自己设计一个。</p>
 
@@ -135,7 +146,68 @@
 
         <p>与ARM架构相比，RISC-V在几个方面有明显优势：第一，ARM的指令集编码空间已经接近饱和——因为历史兼容性原因，ARMv8的指令编码非常拥挤，新增扩展越来越困难。RISC-V的设计保留了大量编码空间留给自定义扩展。第二，ARM的授权模式在公司层面受限——你需要获得ARM的架构授权或内核授权，这既是财务门槛也是商业风险。第三，RISC-V的模块化设计允许真正的"make or buy"——你可以选择直接使用开源核，也可以基于RISC-V设计自己的核，没有任何授权限制。</p>
 
-        <h3>27.2 开源处理器生态</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-isa-title fig-isa-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-isa-title">RISC-V 模块化 ISA 组成</title>
+                <desc id="fig-isa-desc">强制的基础整数指令集 RV32I/RV64I 加上可选的 M/A/F/D/C/V 等标准扩展，按需组合。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">一个基础 + 若干可选扩展，按需拼装</text>
+                <rect x="40" y="70" width="150" height="70" rx="8" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <text x="115" y="100" font-size="12" text-anchor="middle" fill="#1e293b">基础整数 ISA</text>
+                <text x="115" y="120" font-size="11" text-anchor="middle" fill="#475569">RV32I / RV64I</text>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="250" y="46" width="72" height="34" rx="6"/><rect x="334" y="46" width="72" height="34" rx="6"/>
+                    <rect x="418" y="46" width="72" height="34" rx="6"/><rect x="502" y="46" width="72" height="34" rx="6"/>
+                    <rect x="250" y="120" width="72" height="34" rx="6"/><rect x="334" y="120" width="72" height="34" rx="6"/>
+                    <rect x="418" y="120" width="72" height="34" rx="6"/><rect x="502" y="120" width="72" height="34" rx="6"/>
+                </g>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <text x="286" y="68">M 乘除</text><text x="370" y="68">A 原子</text><text x="454" y="68">F 单精度</text><text x="538" y="68">D 双精度</text>
+                    <text x="286" y="142">C 压缩</text><text x="370" y="142">V 向量</text><text x="454" y="142">Zicsr</text><text x="538" y="142">H 虚拟化</text>
+                </g>
+                <g stroke="#8aa0ad" stroke-width="1.6" stroke-dasharray="5 4">
+                    <path d="M190 92 h56"/>
+                </g>
+                <text x="600" y="105" font-size="11" fill="#475569">→ 按需选配</text>
+                <text x="340" y="188" font-size="11" text-anchor="middle" fill="#475569">例如 RV64GC = RV64I + M/A/F/D + Zicsr + C</text>
+            </svg>
+            <figcaption>RISC-V 模块化 ISA：基础整数指令集（RV32I/RV64I）是强制项，M/A/F/D/C/V 等标准扩展按需选配；例如 RV64GC 即在 RV64I 基础上叠加乘除、原子、浮点与压缩指令。扩展集合为示意。</figcaption>
+        </figure>
+
+        <p>从商业角度看，授权模式的差异可以用一个简单的成本模型来对比。若采用付费授权，总成本可写作固定授权费加上按出货量计算的版税：</p>
+        <div class="math-equation" role="group" aria-label="处理器 IP 授权成本模型">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="授权成本公式，可横向滚动">
+                <math display="block" aria-label="总成本 C 等于固定授权费 L 加每颗版税 r 乘以出货量 N">
+                    <mrow><mi>C</mi><mo>=</mo><mi>L</mi><mo>+</mo><mi>r</mi><mo>·</mo><mi>N</mi></mrow>
+                </math>
+            </div>
+        </div>
+        <p>其中 <em>L</em> 为一次性授权费，<em>r</em> 为每颗芯片的版税，<em>N</em> 为出货量。固定授权模式下 <em>L</em> 很大而 <em>r</em> 较小，但对出货量大的产品，<em>r·N</em> 部分会迅速放大；RISC-V 免授权、免版税，本质上把这两项都置零，代价是自行承担验证与生态建设的成本。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：授权成本对比</strong>（输入为教学示意值）</p>
+            <label>一次性授权费 L (万美元)：<input type="number" id="lic-fee" value="500" min="0" step="50" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">每颗版税 r (美元)：<input type="number" id="lic-roy" value="0.5" min="0" step="0.1" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">出货量 N (百万颗)：<input type="number" id="lic-vol" value="10" min="0" step="1" style="width:6rem;"></label>
+            <p><button type="button" id="lic-calc">估算总成本</button> <output id="lic-out" aria-live="polite">总成本 ≈ —（点击计算）</output></p>
+            <p style="margin-bottom:0;font-size:0.9rem;color:#475569;">C = L + r·N；此处仅对比“固定授权+版税”与“零授权费”两种模式的量级，不代表任何厂商实际报价。</p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('lic-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var L = (parseFloat(document.getElementById('lic-fee').value) || 0) * 10000; // 万美元→美元
+            var r = parseFloat(document.getElementById('lic-roy').value) || 0;
+            var N = (parseFloat(document.getElementById('lic-vol').value) || 0) * 1e6; // 百万颗→颗
+            var out = document.getElementById('lic-out');
+            var total = L + r * N;
+            out.textContent = '总成本 ≈ $' + total.toLocaleString('en-US', {maximumFractionDigits: 0}) + '（授权 $' + L.toLocaleString('en-US') + ' + 版税 $' + (r * N).toLocaleString('en-US') + '）';
+          });
+        })();
+        </script>
+
+        <h2>27.2 开源处理器生态</h2>
 
         <p>RISC-V的强大不仅在于ISA本身，更在于围绕它形成的开源处理器生态系统。这里介绍几个最具代表性的开源RISC-V核心实现：</p>
 
@@ -147,9 +219,36 @@
             <li><strong>Ibex</strong>：由lowRISC团队维护，原是ETH Zurich的Zero-riscy项目。这是一个2级流水线的32位有序核心，面向超低功耗IoT应用。Ibex是OpenTitan安全芯片项目中使用的核心。</li>
         </ul>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-core-title fig-core-desc" viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-core-title">开源 RISC-V 核心的能力谱系</title>
+                <desc id="fig-core-desc">从极轻量的 PicoRV32、面向低功耗的 Ibex，到有序的 CVA6 与乱序高性能的 BOOM、香山。</desc>
+                <rect width="680" height="180" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">从嵌入式到高性能：面积与复杂度递增</text>
+                <line x1="40" y1="104" x2="640" y2="104" stroke="#8aa0ad" stroke-width="2"/>
+                <g stroke-width="2">
+                    <circle cx="90" cy="104" r="9" fill="#cfe9d4" stroke="#5a9e6b"/>
+                    <circle cx="230" cy="104" r="9" fill="#cfe9d4" stroke="#5a9e6b"/>
+                    <circle cx="370" cy="104" r="9" fill="#d9ecff" stroke="#6aa9e0"/>
+                    <circle cx="500" cy="104" r="9" fill="#e7dcff" stroke="#8a6ee0"/>
+                    <circle cx="620" cy="104" r="9" fill="#e7dcff" stroke="#8a6ee0"/>
+                </g>
+                <g font-size="10" text-anchor="middle" fill="#1e293b">
+                    <text x="90" y="84">PicoRV32</text><text x="90" y="130">~500 行</text>
+                    <text x="230" y="84">Ibex</text><text x="230" y="130">2 级流水</text>
+                    <text x="370" y="84">CVA6</text><text x="370" y="130">6 级有序</text>
+                    <text x="500" y="84">BOOM</text><text x="500" y="130">乱序</text>
+                    <text x="620" y="84">香山</text><text x="620" y="130">多发射乱序</text>
+                </g>
+                <text x="40" y="164" font-size="11" fill="#475569">IoT / 控制</text>
+                <text x="540" y="164" font-size="11" fill="#475569">服务器 / HPC</text>
+            </svg>
+            <figcaption>开源 RISC-V 核心的能力谱系：从极轻量的 PicoRV32、低功耗的 Ibex，到有序的 CVA6，再到乱序高性能的 BOOM 与香山。横轴为面积与复杂度递增的方向，位置为定性示意。</figcaption>
+        </figure>
+
         <p>这些开源核心的成熟度已经相当高。SonicBOOM和香山在2024-2025年已经多次成功流片（tape-out），在各自的目标工艺节点上达到了设计目标。RISC-V International作为标准组织负责ISA规范的维护和扩展认证，确保各实现的兼容性。</p>
 
-        <h3>27.3 RISC-V工具链</h3>
+        <h2>27.3 RISC-V工具链</h2>
 
         <p>一个指令集架构的价值很大程度上取决于它的软件生态。RISC-V的工具链生态在近五年的发展非常迅猛：</p>
 
@@ -202,7 +301,7 @@ int main(void) {
     return 0;
 }</code></pre>
 
-        <h3>27.4 一生一芯计划</h3>
+        <h2>27.4 一生一芯计划</h2>
 
         <p>在RISC-V的生态故事中，中国有一个特别值得关注的实践——<strong>"一生一芯"计划</strong>（One Student One Chip）。</p>
 
@@ -212,11 +311,37 @@ int main(void) {
             <strong>一个真实的故事：</strong>2023年，一名之前没有任何芯片设计经验的大三学生参加了"一生一芯"计划。经过6个月的学习和实践，他独立完成了一颗基于RISC-V RV32IMC的SoC设计——包括处理器核心、总线矩阵、GPIO/UART/SPI外设、中断控制器。芯片在SMIC 110nm工艺上成功流片，回来点亮后第一个printf("Hello World!")通过UART输出到串口时，他发了一条朋友圈："我设计了一颗芯片，它活了。"这个故事不是个例——在"一生一芯"计划中，类似的故事每个批次都在发生。最年轻的完成者甚至是大二学生。
         </div>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-osc-title fig-osc-desc" viewBox="0 0 680 160" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-osc-title">“一生一芯”的开源流程</title>
+                <desc id="fig-osc-desc">学生使用 RISC-V GCC、Verilator、Yosys/OpenROAD 与开源 PDK，经 MPW 服务完成流片。</desc>
+                <rect width="680" height="160" rx="16" fill="#f6fbf7"/>
+                <defs><marker id="arw5" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5a9e6b"/></marker></defs>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="20" y="52" width="116" height="56" rx="6"/>
+                    <rect x="158" y="52" width="116" height="56" rx="6"/>
+                    <rect x="296" y="52" width="116" height="56" rx="6"/>
+                    <rect x="434" y="52" width="116" height="56" rx="6"/>
+                    <rect x="572" y="52" width="88" height="56" rx="6"/>
+                </g>
+                <g stroke="#5a9e6b" stroke-width="2" marker-end="url(#arw5)"><path d="M136 80 h20"/><path d="M274 80 h20"/><path d="M412 80 h20"/><path d="M550 80 h20"/></g>
+                <g font-size="10.5" text-anchor="middle" fill="#1e293b">
+                    <text x="78" y="76">RTL 设计</text><text x="78" y="92">RV32IMC</text>
+                    <text x="216" y="76">Verilator</text><text x="216" y="92">仿真</text>
+                    <text x="354" y="76">Yosys/OpenROAD</text><text x="354" y="92">综合+物理设计</text>
+                    <text x="492" y="76">开源 PDK</text><text x="492" y="92">SkyWater/110nm</text>
+                    <text x="616" y="82">MPW 流片</text>
+                </g>
+                <text x="20" y="30" font-size="12" fill="#475569">全链路基于开源工具与开源 PDK，成本可控</text>
+            </svg>
+            <figcaption>“一生一芯”的开源流程：学生用 RISC-V GCC 编译程序，以 Verilator 做 RTL 仿真，经 Yosys/OpenROAD 综合与物理设计，配合开源 PDK，通过 MPW 多项目晶圆服务完成流片。阶段划分为示意。</figcaption>
+        </figure>
+
         <p>一生一芯的技术路线是：学生使用开源工具链——RISC-V GCC编译程序，Verilator进行RTL仿真，Yosys/OpenROAD进行逻辑综合和物理设计，最后通过SkyWater 130nm或SMIC 110nm的MPW（多项目晶圆）服务流片。整套流程完全基于开源工具和开源PDK，成本可控（一次MPW流片的个人分摊成本约5000-10000元人民币）。</p>
 
         <p>这个计划的深远意义在于：它证明了"芯片设计"这件事不再是只有极少数顶尖公司才能做的事。当一个零基础的大三学生能在6个月内完成芯片设计并流片成功，这意味着芯片设计的门槛已经大幅降低。这是RISC-V和开源工具链带来的真正革命——<strong>芯片设计民主化</strong>。</p>
 
-        <h3>27.5 RISC-V产业应用</h3>
+        <h2>27.5 RISC-V产业应用</h2>
 
         <p>2025-2026年，RISC-V已经从"学术界玩具"全面进入产业应用的阶段：</p>
 
@@ -232,7 +357,7 @@ int main(void) {
             <strong>一个重要的安全警示：</strong>2024年披露的GhostWrite漏洞（CVE-2024-44067）是RISC-V生态迄今为止最严重的安全事件。该漏洞存在于T-Head C910处理器核心中，允许攻击者通过未授权的向量寄存器访问来操控任意物理内存。这不是RISC-V ISA设计本身的漏洞，而是一个具体处理器实现的硬件bug。但它的警示意义是：随着RISC-V处理器进入更多关键应用，硬件安全验证必须被提到前所未有的高度——开源不意味着可以放松安全审查。
         </div>
 
-        <h3>27.6 本章小结</h3>
+        <h2>27.6 本章小结</h2>
 
         <p>这一章我们从指令集架构的底层原理出发，完整地了解了RISC-V的全景——从简洁优雅的ISA设计、到百花齐放的开源处理器生态、再到日趋完善的工具链和产业链应用。我们也看到了"一生一芯"这样的计划如何降低芯片设计的门槛，让更多学生和开发者能够亲手制造自己的芯片。</p>
 
@@ -245,7 +370,7 @@ int main(void) {
             <a href="index.html">📖 返回目录</a>
             <a href="28.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

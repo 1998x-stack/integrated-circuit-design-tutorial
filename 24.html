@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第24章 FPGA与原型验证 | 集成电路·从入门到精通</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第24章 FPGA与原型验证</h2>
+        <h1>第24章 FPGA与原型验证</h1>
 
         <p>大家好，我是你们的讲师。在芯片设计流程中，有一个非常经典的困境：<strong>你的RTL代码在仿真器里跑了一百万个测试用例，全部pass。你兴奋地送去流片，六周后拿到芯片，发现第一个hello world程序就跑不通。</strong>为什么？因为仿真永远无法100%覆盖真实世界——操作系统的驱动加载、外设的时序交互、多核之间的缓存一致性，这些在EDA仿真中要么慢到无法接受（跑一个Linux启动需要仿真加速几千倍），要么根本无法精确建模。</p>
 
         <p>这就是FPGA原型验证存在的理由。在流片之前，把你的设计烧录到FPGA上，运行在实际的硬件速度上——通常是芯片目标频率的1/10到1/5——然后跑操作系统、跑应用软件、接真实的外设。这是流片前你能做的<strong>最接近真实芯片的测试</strong>。这一章，我们就来深入FPGA原型验证这个领域。</p>
 
-        <h3>24.1 FPGA架构基础</h3>
+        <h2>24.1 FPGA架构基础</h2>
 
         <p>FPGA（Field-Programmable Gate Array）是一个神奇的器件——你可以像软件一样"烧录"硬件电路进去，让一块通用芯片变成任何你想要的数字逻辑电路。它的基本原理并不复杂，但要理解FPGA为什么能胜任ASIC原型验证，我们得先看看它的内部架构。</p>
 
@@ -60,11 +71,69 @@
 
         <p><strong>配置方式：</strong>大多数FPGA使用SRAM-based配置——每次上电时从外部flash加载配置比特流（bitstream）。这也是为什么你看到的大多数FPGA开发板都有一个SPI flash：Flash存比特流，FPGA上电时自动加载。SRAM-based FPGA的好处是可以无限次重配置、快速反复迭代。缺点是掉电丢配置、且比特流容易被截获破解（这也是安全芯片不选用FPGA的原因之一）。另外一种方案是Flash-based FPGA（如Microchip的PolarFire系列），配置固化在片上flash中，上电即用，安全性更高，但只能配置有限次数。</p>
 
-        <h3>24.2 FPGA开发流程</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-lut-title fig-lut-desc" viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-lut-title">FPGA 逻辑块与列式架构</title>
+                <desc id="fig-lut-desc">左侧为 4 输入 LUT 加触发器的可配置逻辑块，右侧为 CLB/BRAM/DSP 列间隔排列的可编程互联。</desc>
+                <rect width="680" height="210" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">单个逻辑块：LUT + FF</text>
+                <rect x="40" y="60" width="90" height="70" rx="6" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                <text x="85" y="88" font-size="11" text-anchor="middle" fill="#1e293b">4-LUT</text>
+                <text x="85" y="106" font-size="10" text-anchor="middle" fill="#475569">SRAM 查表</text>
+                <g stroke="#8aa0ad" stroke-width="1.6">
+                    <path d="M10 72 h30"/><path d="M10 86 h30"/><path d="M10 100 h30"/><path d="M10 114 h30"/>
+                </g>
+                <path d="M130 95 h34" stroke="#8aa0ad" stroke-width="1.6"/>
+                <rect x="164" y="76" width="54" height="38" rx="6" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <text x="191" y="100" font-size="11" text-anchor="middle" fill="#1e293b">FF</text>
+                <path d="M218 95 h34" stroke="#8aa0ad" stroke-width="1.6"/>
+                <text x="258" y="99" font-size="11" fill="#475569">→ 布线网络</text>
+                <text x="350" y="24" font-size="12" fill="#1e293b">列式架构：资源分列，互联在列间</text>
+                <g stroke="#8aa0ad" stroke-width="1.6">
+                    <rect x="360" y="44" width="70" height="140" rx="6" fill="#eef4fb"/>
+                    <rect x="452" y="44" width="70" height="140" rx="6" fill="#fdf2df"/>
+                    <rect x="544" y="44" width="70" height="140" rx="6" fill="#e7dcff"/>
+                </g>
+                <text x="395" y="110" font-size="11" text-anchor="middle" fill="#1e293b">CLB</text>
+                <text x="487" y="110" font-size="11" text-anchor="middle" fill="#1e293b">BRAM</text>
+                <text x="579" y="110" font-size="11" text-anchor="middle" fill="#1e293b">DSP</text>
+                <text x="487" y="200" font-size="11" text-anchor="middle" fill="#475569">可编程路由把三列资源连成整块逻辑</text>
+            </svg>
+            <figcaption>FPGA 逻辑块与列式架构：每个逻辑块由 4 输入 LUT（实现任意 4 变量布尔函数）与触发器 FF 组成，CLB/BRAM/DSP 按列间隔排列，通过可编程路由互联。内部结构与列数为示意。</figcaption>
+        </figure>
+
+        <h2>24.2 FPGA开发流程</h2>
 
         <p>FPGA的开发流程和ASIC数字流程有很多相似之处，但也有一些关键差异。</p>
 
         <p><strong>典型流程：</strong>RTL Entry（Verilog/VHDL/SystemVerilog）→ Synthesis（将RTL映射到LUT+FF+BRAM+DSP）→ Implementation（Place & Route）→ Bitstream Generation → Configuration。每一步的输出都可以在GUI中查看、分析、反标调试。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-flow-title fig-flow-desc" viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-flow-title">FPGA 开发流程</title>
+                <desc id="fig-flow-desc">从 RTL 录入、综合映射到 LUT/FF、布局布线、比特流生成到上板配置的顺序流程。</desc>
+                <rect width="680" height="150" rx="16" fill="#f6fbf7"/>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="24" y="54" width="108" height="52" rx="6"/>
+                    <rect x="158" y="54" width="108" height="52" rx="6"/>
+                    <rect x="292" y="54" width="108" height="52" rx="6"/>
+                    <rect x="426" y="54" width="108" height="52" rx="6"/>
+                    <rect x="560" y="54" width="96" height="52" rx="6"/>
+                </g>
+                <g stroke="#5a9e6b" stroke-width="2" marker-end="url(#arw)"><path d="M132 80 h24"/><path d="M266 80 h24"/><path d="M400 80 h24"/><path d="M534 80 h24"/></g>
+                <defs><marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5a9e6b"/></marker></defs>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <text x="78" y="76">RTL</text><text x="78" y="92">录入</text>
+                    <text x="212" y="76">综合</text><text x="212" y="92">→LUT/FF</text>
+                    <text x="346" y="76">布局布线</text><text x="346" y="92">Place&Route</text>
+                    <text x="480" y="76">比特流</text><text x="480" y="92">生成</text>
+                    <text x="608" y="76">上板</text><text x="608" y="92">配置</text>
+                </g>
+                <text x="20" y="30" font-size="12" fill="#475569">同一条链：入口是 RTL，出口是烧进 FPGA 的比特流</text>
+                <text x="212" y="134" font-size="11" text-anchor="middle" fill="#475569">与 ASIC 流程最大的差异在于“映射目标”与“资源自由度”</text>
+            </svg>
+            <figcaption>FPGA 开发流程：RTL 录入 → 综合（映射到 LUT/FF/BRAM/DSP）→ 布局布线 → 比特流生成 → 上板配置。每一步的中间结果都可回标分析。流程阶段为示意。</figcaption>
+        </figure>
 
         <p><strong>综合（Synthesis）在FPGA语境中与ASIC的区别：</strong>ASIC综合是将RTL映射到标准单元库（NAND、NOR、DFF等），而FPGA综合是将RTL映射到LUT+FF的阵列上。ASIC综合的优化目标更灵活——你可以定制单元的驱动强度和阈值电压；FPGA综合没有这些自由度——LUT的输入数量和延时是固定的，你的工作就是高效地利用这些固定资源。一个好的FPGA综合工具（如Vivado的Synth或Quartus的Analysis & Synthesis）会在LUT填充率、逻辑深度（影响时序）和BRAM利用率之间寻找最优解。</p>
 
@@ -101,7 +170,7 @@ phys_opt_design -directive Explore
 route_design -directive Explore
 report_timing_summary -file post_route_timing.rpt</code></pre>
 
-        <h3>24.3 ASIC到FPGA原型</h3>
+        <h2>24.3 ASIC到FPGA原型</h2>
 
         <p>把ASIC设计移植到FPGA原型上，远不是"把RTL代码拿过来烧进去"这么简单。你需要做大量的修改和适配工作。</p>
 
@@ -171,7 +240,7 @@ report_timing_summary -file post_route_timing.rpt</code></pre>
             </tbody>
         </table>
 
-        <h3>24.4 多FPGA分区</h3>
+        <h2>24.4 多FPGA分区</h2>
 
         <p>当设计超过单颗FPGA容量时，你面临最让人头疼的任务：<strong>分区（Partitioning）</strong>——把一个完整的芯片设计切分为若干子模块，分配到多颗FPGA上。</p>
 
@@ -179,13 +248,75 @@ report_timing_summary -file post_route_timing.rpt</code></pre>
 
         <p><strong>多FPGA通信：</strong>跨FPGA的信号延迟大约是片内延迟的10-20倍——因为你必须走PCB走线、穿越FPGA的I/O buffer和路由网络。解决方案有几种：<strong>LVDS高速差分信号</strong>用于传输少量高速信号；<strong>时间分割复用（TDM）</strong>——把多个逻辑信号复用到一条物理引脚上，按时间片轮转传输；<strong>SerDes-based互联</strong>——利用FPGA的高速收发器（GTH/GTY收发器，速率可达28-58Gbps）构建芯片间的串行通道。在选择分区方案时，必须对跨FPGA互联的带宽、延迟和功耗做详细的估算。</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-part-title fig-part-desc" viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-part-title">多 FPGA 分区与跨片互联</title>
+                <desc id="fig-part-desc">一个 SoC 被切成多个子模块分到不同 FPGA，跨片信号经 TDM 复用到物理引脚。</desc>
+                <rect width="680" height="180" rx="16" fill="#f6fbf7"/>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="40" y="46" width="180" height="96" rx="8"/>
+                    <rect x="460" y="46" width="180" height="96" rx="8"/>
+                </g>
+                <text x="130" y="40" font-size="11" text-anchor="middle" fill="#1e293b">FPGA A</text>
+                <text x="550" y="40" font-size="11" text-anchor="middle" fill="#1e293b">FPGA B</text>
+                <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="1.6">
+                    <rect x="60" y="64" width="66" height="30" rx="4"/><rect x="60" y="102" width="66" height="30" rx="4"/>
+                    <rect x="150" y="64" width="56" height="68" rx="4"/>
+                    <rect x="474" y="64" width="66" height="30" rx="4"/><rect x="474" y="102" width="66" height="30" rx="4"/>
+                    <rect x="554" y="64" width="66" height="68" rx="4"/>
+                </g>
+                <g font-size="10" text-anchor="middle" fill="#1e293b">
+                    <text x="93" y="83">CPU</text><text x="93" y="121">GPU</text><text x="178" y="102">共享缓存</text>
+                    <text x="507" y="83">NPU</text><text x="507" y="121">内存控</text><text x="587" y="102">系统互联</text>
+                </g>
+                <path d="M220 94 h240" stroke="#e0a94a" stroke-width="3" stroke-dasharray="8 5"/>
+                <text x="340" y="84" font-size="11" text-anchor="middle" fill="#1e293b">跨片信号：引脚有限 → TDM 时间分割复用</text>
+                <text x="340" y="126" font-size="10" text-anchor="middle" fill="#475569">延迟≈片内 10-20 倍，是分区的主要瓶颈</text>
+            </svg>
+            <figcaption>多 FPGA 分区：按功能或地理切分后，跨片信号需经 TDM 复用到有限的物理引脚上，跨片延迟约为片内 10-20 倍。模块划分与走线为示意。</figcaption>
+        </figure>
+
         <p>一个实际的例子：某AI芯片设计团队需要将一个包含4个CPU core、2个NPU core和共享缓存的SoC放在FPGA原型上做软件开发验证。他们用了两块HAPS-100板（共8颗Virtex UltraScale+ FPGA），采用了混合分区策略：每个CPU core独享一颗FPGA，两个NPU core共享一颗FPGA，共享缓存和系统互联分配在剩余FPGA上。这里的关键经验是：<strong>分区不只是EDA工具的自动任务，它需要架构师对芯片内部的数据流有深刻理解。</strong>把数据流频繁交互的两个模块放在同一颗FPGA上，可以大幅减少跨FPGA通信的瓶颈。</p>
 
         <div class="tip">
             <strong>原型验证的黄金法则：</strong>无论分区策略多么高明，跨FPGA的通信带宽始终是瓶颈。经验法则是：每个跨FPGA信号需要的物理引脚数=信号速率 / (TDM比率 × 引脚速率)。许多团队踩过的坑是在partition计划中没有预留足够的TDM margin，结果FPGA原型跑不起来、或者运行频率比预期低了一个数量级。做分区时，留出20-30%的余量，会让你少掉很多头发。
         </div>
 
-        <h3>24.5 调试与软硬件协同</h3>
+        <p>把 TDM 比率记作 K（一条物理引脚轮流承载 K 个逻辑信号），则每个逻辑信号分到的有效速率是：</p>
+        <div class="math-equation" role="group" aria-label="TDM 有效速率">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="TDM 有效速率公式，可横向滚动">
+                <math display="block" aria-label="每个逻辑信号的有效速率 r e f f 等于物理引脚速率 r p i n 除以 TDM 比率 K">
+                    <mrow><msub><mi>r</mi><mtext>eff</mtext></msub><mo>=</mo><mfrac><msub><mi>r</mi><mtext>pin</mtext></msub><mi>K</mi></mfrac></mrow>
+                </math>
+            </div>
+        </div>
+        <p>K 越大，省下的引脚越多，但每个信号的有效速率越低（延迟也越大）。需要的物理引脚数可近似为 <em>N</em> ≈ ⌈ΣR<sub>i</sub> / r<sub>pin</sub>⌉，这里的 ΣR<sub>i</sub> 是所有跨片信号的速率之和。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：跨片 TDM 引脚估算</strong>（输入为教学示意值）</p>
+            <label>跨片信号总速率 (Gbps)：<input type="number" id="tdm-rate" value="1200" min="0" step="10" style="width:6.5rem;"></label>
+            <label style="margin-left:1rem;">单引脚速率 (Gbps)：<input type="number" id="tdm-pin" value="10" min="0.1" step="1" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">TDM 比率 K：<input type="number" id="tdm-k" value="8" min="1" step="1" style="width:5rem;"></label>
+            <p><button type="button" id="tdm-calc">估算引脚数</button> <output id="tdm-out" aria-live="polite">需要的物理引脚 ≈ —（点击计算）</output></p>
+            <p style="margin-bottom:0;font-size:0.9rem;color:#475569;">N ≈ ⌈ΣR / r<sub>pin</sub>⌉；K 决定每个信号的有效速率 r<sub>eff</sub> = r<sub>pin</sub> / K。仅用于量级估算，不含协议开销与编码损耗。</p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('tdm-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var r = parseFloat(document.getElementById('tdm-rate').value) || 0;
+            var rp = parseFloat(document.getElementById('tdm-pin').value) || 0;
+            var k = parseFloat(document.getElementById('tdm-k').value) || 1;
+            var out = document.getElementById('tdm-out');
+            if (rp <= 0) { out.textContent = '请输入大于 0 的引脚速率'; return; }
+            var n = Math.ceil(r / rp);
+            out.textContent = '需要的物理引脚 ≈ ' + n + ' 条（每信号有效速率 ' + (rp / k).toFixed(2) + ' Gbps）';
+          });
+        })();
+        </script>
+
+        <h2>24.5 调试与软硬件协同</h2>
 
         <p>FPGA原型的一个重要优势是<strong>可观察性</strong>——你可以在FPGA运行时"偷看"内部信号，而不像真正的芯片那样只能通过有限的测试引脚输出。</p>
 
@@ -206,7 +337,7 @@ report_timing_summary -file post_route_timing.rpt</code></pre>
             <a href="index.html">📖 返回目录</a>
             <a href="25.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

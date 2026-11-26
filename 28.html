@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第28章 综合项目：SoC设计实战 | 集成电路</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,10 +52,10 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html" class="active">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第28章 综合项目：SoC设计实战</h2>
+        <h1>第28章 综合项目：SoC设计实战</h1>
 
         <p>大家好，我是你们的讲师。终于到了最后一章。</p>
 
@@ -52,7 +63,7 @@
 
         <p>所以这一章，我们要动手做一个真正的项目：<strong>基于RISC-V的IoT SoC</strong>。从规格定义到RTL编码，从验证到综合，从物理设计到FPGA原型，我们会完整走一遍芯片设计的核心流程。这堂课不是让你"看完"的——如果有条件，请跟着一起做。</p>
 
-        <h3>28.1 项目规格定义</h3>
+        <h2>28.1 项目规格定义</h2>
 
         <p>我们的目标芯片规格如下：</p>
 
@@ -70,7 +81,7 @@
 
         <p>这是一个典型的IoT端侧控制芯片规格——不高不低，刚好让你体验完整的数字芯片设计流程，同时有能力在几个月内完成。如果你加入"一生一芯"计划，这类规格的项目非常适合作为个人流片目标。</p>
 
-        <h3>28.2 架构设计与模块划分</h3>
+        <h2>28.2 架构设计与模块划分</h2>
 
         <p>芯片的顶层架构可以用一个框图来描述。我们把整个SoC划分为以下几个主要模块：</p>
 
@@ -141,6 +152,40 @@
             </tbody>
         </table>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-soc-title fig-soc-desc" viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-soc-title">RISC-V IoT SoC 顶层架构</title>
+                <desc id="fig-soc-desc">CPU 核心经 AXI-Lite 总线访问 SRAM，再经 AXI-APB 桥接外设；时钟与复位模块供给全局。</desc>
+                <rect width="680" height="220" rx="16" fill="#f6fbf7"/>
+                <rect x="40" y="34" width="150" height="56" rx="8" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <text x="115" y="58" font-size="12" text-anchor="middle" fill="#1e293b">CPU Core</text>
+                <text x="115" y="76" font-size="10.5" text-anchor="middle" fill="#475569">RV32IMC</text>
+                <rect x="40" y="120" width="150" height="44" rx="6" fill="#eef4fb" stroke="#8aa0ad" stroke-width="1.6"/>
+                <text x="115" y="140" font-size="11" text-anchor="middle" fill="#1e293b">SRAM 32KB</text>
+                <text x="115" y="156" font-size="10" text-anchor="middle" fill="#475569">ITCM + DTCM</text>
+                <rect x="240" y="60" width="140" height="80" rx="8" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                <text x="310" y="96" font-size="12" text-anchor="middle" fill="#1e293b">AXI-Lite</text>
+                <text x="310" y="116" font-size="12" text-anchor="middle" fill="#1e293b">互联总线</text>
+                <path d="M190 62 h50" stroke="#8aa0ad" stroke-width="1.8"/>
+                <path d="M190 142 h50 v-40" stroke="#8aa0ad" stroke-width="1.8" fill="none"/>
+                <rect x="430" y="70" width="90" height="60" rx="6" fill="#fdf2df" stroke="#d9a441" stroke-width="2"/>
+                <text x="475" y="96" font-size="11" text-anchor="middle" fill="#1e293b">AXI-APB</text>
+                <text x="475" y="114" font-size="11" text-anchor="middle" fill="#1e293b">桥</text>
+                <path d="M380 100 h50" stroke="#8aa0ad" stroke-width="1.8"/>
+                <g fill="#e7dcff" stroke="#8a6ee0" stroke-width="1.8">
+                    <rect x="560" y="40" width="90" height="30" rx="5"/><rect x="560" y="78" width="90" height="30" rx="5"/>
+                    <rect x="560" y="116" width="90" height="30" rx="5"/><rect x="560" y="154" width="90" height="30" rx="5"/>
+                </g>
+                <g font-size="10.5" text-anchor="middle" fill="#1e293b">
+                    <text x="605" y="60">GPIO / UART</text><text x="605" y="98">SPI / Timer</text>
+                    <text x="605" y="136">PLIC 中断</text><text x="605" y="174">Clock / Reset</text>
+                </g>
+                <path d="M520 100 h40" stroke="#8aa0ad" stroke-width="1.8"/>
+                <text x="40" y="200" font-size="11" fill="#475569">外设经 APB 挂载；地址映射见下表，时钟域统一为 50MHz。</text>
+            </svg>
+            <figcaption>RISC-V IoT SoC 顶层架构：CPU 核心通过 AXI-Lite 访问 SRAM，并经由 AXI-APB 桥挂载 GPIO、UART、SPI、Timer、PLIC 等外设，Clock/Reset 模块供给全局时钟与复位。模块位置与数据位宽为示意。</figcaption>
+        </figure>
+
         <p>地址映射如下——每个外设占据4KB（12位地址空间）：</p>
 
         <pre><code>// SoC 地址映射表
@@ -166,7 +211,7 @@
 
         <p>时钟和复位架构的设计需要注意：所有同步模块使用同一个时钟域（50MHz），异步复位同步释放（synchronized reset deassertion）。跨时钟域接口（如有）需要专门的CDC同步器处理。</p>
 
-        <h3>28.3 RTL编码与验证</h3>
+        <h2>28.3 RTL编码与验证</h2>
 
         <p>有了架构设计后，接下来是RTL编码。我们以UART模块作为示例，展示一个典型外设的编码风格。下面是简化版的UART发送器RTL代码：</p>
 
@@ -227,7 +272,7 @@ endmodule</code></pre>
 
         <p>这里有三个特别值得注意的验证陷阱：第一，复位行为——确保所有寄存器在复位后处于已知状态；第二，跨时钟域握手——UART的接收时钟和系统时钟是异步的，必须用双级同步器处理；第三，外设寄存器边界的地址译码——地址落在未定义区间时必须返回错误响应（error response），不能hang死总线。</p>
 
-        <h3>28.4 综合与物理设计</h3>
+        <h2>28.4 综合与物理设计</h2>
 
         <p>RTL验证通过后，进入综合阶段。综合阶段的关键工作是编写SDC（Synopsys Design Constraints），让工具理解你的时序要求：</p>
 
@@ -264,7 +309,40 @@ set_clock_uncertainty -hold  0.3 [get_clocks sys_clk]</code></pre>
 
         <p>在物理设计中，时钟树综合是一个关键的"艺术活儿"——你需要平衡不同寄存器之间的时钟延迟，使skew在可控范围内。一个好的CTS策略是：先用粗略的时钟树综合得到一个基线，然后手动调整时钟缓冲器的placement来消除明显的skew热点，再运行精细化CTS。</p>
 
-        <h3>28.5 签核与FPGA原型</h3>
+        <p>综合与物理设计的最终标准是时序是否收敛。对一条 setup 路径而言，要满足：</p>
+        <div class="math-equation" role="group" aria-label="setup 时序约束">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="setup 时序公式，可横向滚动">
+                <math display="block" aria-label="时钟周期 T 必须大于等于发射延迟、组合路径延迟、建立时间与时钟偏斜之和">
+                    <mrow><mi>T</mi><mo>≥</mo><msub><mi>t</mi><mtext>cq</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>logic</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>setup</mtext></msub><mo>+</mo><msub><mi>t</mi><mtext>skew</mtext></msub></mrow>
+                </math>
+            </div>
+        </div>
+        <p>其中 <em>T</em> 为时钟周期，<em>t</em><sub>cq</sub> 为寄存器时钟到输出延迟，<em>t</em><sub>logic</sub> 为两级寄存器间组合逻辑延迟，<em>t</em><sub>setup</sub> 为建立时间，<em>t</em><sub>skew</sub> 为时钟偏斜。不等式左侧减右侧就是 setup slack（余量），余量为正才不违例。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：setup 时序余量估算</strong>（输入为教学示意值）</p>
+            <label>时钟周期 T (ns)：<input type="number" id="tm-clk" value="20" min="0.1" step="0.5" style="width:5.5rem;"></label>
+            <label style="margin-left:0.6rem;">t<sub>cq</sub> (ns)：<input type="number" id="tm-cq" value="1.0" min="0" step="0.1" style="width:5rem;"></label>
+            <label style="margin-left:0.6rem;">t<sub>logic</sub> (ns)：<input type="number" id="tm-logic" value="14.0" min="0" step="0.5" style="width:5.5rem;"></label>
+            <label style="margin-left:0.6rem;">t<sub>setup</sub> (ns)：<input type="number" id="tm-setup" value="1.5" min="0" step="0.1" style="width:5.5rem;"></label>
+            <label style="margin-left:0.6rem;">t<sub>skew</sub> (ns)：<input type="number" id="tm-skew" value="0.5" min="0" step="0.1" style="width:5.5rem;"></label>
+            <p><button type="button" id="tm-calc">计算余量</button> <output id="tm-out" aria-live="polite">setup slack ≈ —（点击计算）</output></p>
+            <p style="margin-bottom:0;font-size:0.9rem;color:#475569;">slack = T − (t<sub>cq</sub> + t<sub>logic</sub> + t<sub>setup</sub> + t<sub>skew</sub>)，≥ 0 为满足。仅展示单条路径的静态估算，不含 OCV 与串扰。</p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('tm-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var g = function(id){ return parseFloat(document.getElementById(id).value) || 0; };
+            var slack = g('tm-clk') - (g('tm-cq') + g('tm-logic') + g('tm-setup') + g('tm-skew'));
+            var out = document.getElementById('tm-out');
+            out.textContent = 'setup slack ≈ ' + slack.toFixed(2) + ' ns（' + (slack >= 0 ? '满足' : '违例，需降频或优化路径') + '）';
+          });
+        })();
+        </script>
+
+        <h2>28.5 签核与FPGA原型</h2>
 
         <p>物理设计完成后，需要进行一系列签核（signoff）检查，才能送去流片：</p>
 
@@ -329,6 +407,32 @@ set_clock_uncertainty -hold  0.3 [get_clocks sys_clk]</code></pre>
             </tbody>
         </table>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-signoff-title fig-signoff-desc" viewBox="0 0 680 170" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-signoff-title">从 RTL 到流片与 FPGA 原型的签核链路</title>
+                <desc id="fig-signoff-desc">综合、物理设计、STA/DRC/LVS 签核通过后才送去流片，同时先用 FPGA 原型验证功能。</desc>
+                <rect width="680" height="170" rx="16" fill="#f6fbf7"/>
+                <defs><marker id="arw6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5a9e6b"/></marker></defs>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="20" y="56" width="104" height="50" rx="6"/>
+                    <rect x="144" y="56" width="104" height="50" rx="6"/>
+                    <rect x="268" y="56" width="120" height="50" rx="6"/>
+                </g>
+                <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"><rect x="480" y="26" width="176" height="44" rx="6"/></g>
+                <g fill="#fdf2df" stroke="#d9a441" stroke-width="2"><rect x="480" y="92" width="176" height="44" rx="6"/></g>
+                <g stroke="#5a9e6b" stroke-width="2" marker-end="url(#arw6)"><path d="M124 81 h20"/><path d="M248 81 h20"/><path d="M388 70 q40 -24 92 -22"/><path d="M388 92 q40 24 92 22"/></g>
+                <g font-size="10.5" text-anchor="middle" fill="#1e293b">
+                    <text x="72" y="78">综合</text><text x="72" y="94">Yosys/DC</text>
+                    <text x="196" y="78">物理设计</text><text x="196" y="94">OpenROAD</text>
+                    <text x="328" y="78">签核</text><text x="328" y="94">STA/DRC/LVS</text>
+                    <text x="568" y="46">流片（Tape-out）</text><text x="568" y="58" font-size="9.5" fill="#475569">只靠签核通过</text>
+                    <text x="568" y="112">FPGA 原型验证</text><text x="568" y="124" font-size="9.5" fill="#475569">Hi “Hello World” 先跑通</text>
+                </g>
+                <text x="20" y="30" font-size="12" fill="#475569">两条汇合线：流片与原型，前者代价高、后者先排错</text>
+            </svg>
+            <figcaption>签核与原型：RTL 经综合、物理设计后，须通过 STA/DRC/LVS 等签核才能流片；同时在流片前先用 FPGA 原型验证功能，可提前发现大部分功能性问题。阶段划分为示意。</figcaption>
+        </figure>
+
         <p>其中FPGA原型验证是一个特别值得花时间的环节。在将GDSII送到晶圆厂之前，先在FPGA上验证你的SoC可以排掉大部分功能性bug。步骤如下：</p>
 
         <ol>
@@ -341,11 +445,36 @@ set_clock_uncertainty -hold  0.3 [get_clocks sys_clk]</code></pre>
 
         <p>在真实的流片项目中，FPGA原型验证通常能提前发现约70-80%的功能性问题。一个负责任的团队会在FPGA验证上花费至少1-2个月的时间——虽然看起来"耽误了流片进度"，但这和流片失败的成本比起来，是完全值得的。</p>
 
-        <h3>28.6 课程总结与学习路径</h3>
+        <h2>28.6 课程总结与学习路径</h2>
 
         <p>好，到这里，我们的二十八章旅程就接近终点了。让我最后再做一次"讲师"该做的事——帮你看清楚，你已经走了多远。</p>
 
         <p>回顾整个课程，我们按"层次递进"的方式构建了集成电路设计的知识体系：</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-layer-title fig-layer-desc" viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-layer-title">课程知识的六个递进层次</title>
+                <desc id="fig-layer-desc">从物理基础、逻辑设计、数字后端、模拟混合信号、系统架构到前沿实战的六层学习路径。</desc>
+                <rect width="680" height="210" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">六个层次，从“芯片是什么做的”到“亲手做一个 SoC”</text>
+                <g stroke-width="2">
+                    <rect x="40" y="150" width="600" height="26" rx="4" fill="#cfe9d4" stroke="#5a9e6b"/>
+                    <rect x="80" y="120" width="520" height="26" rx="4" fill="#d9ecff" stroke="#6aa9e0"/>
+                    <rect x="120" y="90" width="440" height="26" rx="4" fill="#eef4fb" stroke="#8aa0ad"/>
+                    <rect x="160" y="62" width="360" height="24" rx="4" fill="#fdf2df" stroke="#d9a441"/>
+                    <rect x="200" y="36" width="280" height="22" rx="4" fill="#e7dcff" stroke="#8a6ee0"/>
+                </g>
+                <g font-size="10.5" text-anchor="middle" fill="#1e293b">
+                    <text x="340" y="167">① 物理基础（1-3）：IC/半导体物理/MOS</text>
+                    <text x="340" y="137">② 逻辑设计（4-8）：CMOS/Verilog/方法论/RTL</text>
+                    <text x="340" y="107">③ 数字后端（9-14）：综合/STA/验证/DFT/物理设计</text>
+                    <text x="340" y="79">④ 模拟与混合信号（15-18）</text>
+                    <text x="340" y="51">⑤ 系统与架构（19-22）</text>
+                </g>
+                <text x="340" y="200" font-size="11" text-anchor="middle" fill="#475569">⑥ 前沿与实战（23-28）：封装/原型/EDA/τ定律/RISC-V/SoC 项目</text>
+            </svg>
+            <figcaption>课程知识的六个递进层次：从物理基础、逻辑设计到数字后端、模拟与混合信号、系统架构，最终收束于前沿实战与 SoC 综合项目。层次划分为本课程的组织方式，非技术分类标准。</figcaption>
+        </figure>
 
         <ul>
             <li><strong>第一层 — 物理基础</strong>（第1-3章）：IC历史、半导体物理、MOS晶体管 —— 你理解了"芯片是什么做的"</li>
@@ -380,7 +509,7 @@ set_clock_uncertainty -hold  0.3 [get_clocks sys_clk]</code></pre>
             <a href="index.html">📖 返回目录</a>
             <a href="javascript:void(0)">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

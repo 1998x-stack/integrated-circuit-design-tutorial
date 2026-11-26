@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第18章 混合信号设计方法</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,10 +52,10 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第18章 混合信号设计方法</h2>
+        <h1>第18章 混合信号设计方法</h1>
 
         <p>大家好，我是你们的讲师。前面三章我们分别学习了模拟IC设计基础、运算放大器设计和数据转换器设计。现在，我们要处理一个更加复杂的命题：<strong>如何把模拟电路和数字电路放在同一颗芯片上？</strong></p>
 
@@ -52,11 +63,41 @@
 
         <p>这一章我们将讨论如何应对这个矛盾——从版图技术、寄生管理、衬底隔离到数模混合仿真和混合信号签核。这些内容对于任何一个参与SoC或混合信号芯片设计的工程师来说都是必修课。</p>
 
-        <h3>18.1 模拟版图技术</h3>
+        <h2>18.1 模拟版图技术</h2>
 
         <p>模拟版图与数字版图的理念完全不同。数字版图的自动化程度很高——工具负责Place & Route，工程师只需要设置约束（floorplan、power grid、congestion目标）。模拟版图则几乎完全是手工绘制——每一层掩模的形状、每一个器件的朝向、每一条金属走线的宽度——都需要精心设计。</p>
 
         <p><strong>匹配（Matching）</strong>是模拟版图设计的第一原则。一个差分对中两个晶体管的性能差异，会直接转化为输入失调电压。为了最小化工艺梯度（process gradient）——比如从左到右晶圆上掺杂浓度的缓慢变化——的影响，工程师使用<strong>共质心（Common-Centroid）</strong>布局：两个晶体管被分割成多个指状（finger），交叉排列，使它们的质心完全重合。例如，两个W/L=20/0.18的晶体管，每个拆成4个W/L=5/0.18的指，以ABBA或AABB的图案排列。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-match-title fig-match-desc" viewBox="0 0 660 190" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-match-title">指状交叉与共质心布局</title>
+                <desc id="fig-match-desc">左为 ABAB 指状交叉布局，右为 ABBA 共质心布局，两个晶体管 A 与 B 的指单元交替排列。</desc>
+                <rect width="660" height="190" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="28" font-size="13" fill="#1e293b">指状交叉：A B A B</text>
+                <g stroke="#147f80" stroke-width="1.5" fill="none">
+                    <rect x="20" y="44" width="56" height="48" fill="#d9ecff"/><rect x="76" y="44" width="56" height="48" fill="#fde9c8"/>
+                    <rect x="132" y="44" width="56" height="48" fill="#d9ecff"/><rect x="188" y="44" width="56" height="48" fill="#fde9c8"/>
+                </g>
+                <g font-size="16" text-anchor="middle" fill="#1e293b">
+                    <text x="48" y="75">A</text><text x="104" y="75">B</text><text x="160" y="75">A</text><text x="216" y="75">B</text>
+                </g>
+                <line x1="20" y1="104" x2="244" y2="104" stroke="#d96a6a" stroke-width="2" stroke-dasharray="5 4"/>
+                <text x="132" y="126" font-size="11" text-anchor="middle" fill="#475569">质心位于中间交界</text>
+                <text x="330" y="28" font-size="13" fill="#1e293b">共质心：A B B A</text>
+                <g stroke="#147f80" stroke-width="1.5" fill="none">
+                    <rect x="330" y="44" width="56" height="48" fill="#d9ecff"/><rect x="386" y="44" width="56" height="48" fill="#fde9c8"/>
+                    <rect x="442" y="44" width="56" height="48" fill="#fde9c8"/><rect x="498" y="44" width="56" height="48" fill="#d9ecff"/>
+                </g>
+                <g font-size="16" text-anchor="middle" fill="#1e293b">
+                    <text x="358" y="75">A</text><text x="414" y="75">B</text><text x="470" y="75">B</text><text x="526" y="75">A</text>
+                </g>
+                <line x1="330" y1="104" x2="554" y2="104" stroke="#d96a6a" stroke-width="2" stroke-dasharray="5 4"/>
+                <text x="442" y="126" font-size="11" text-anchor="middle" fill="#475569">A 与 B 质心重合（中心对称）</text>
+                <text x="20" y="166" font-size="11" fill="#475569">颜色仅区分两个匹配器件，不表示不同材料层；指宽与间距为示意。</text>
+            </svg>
+            <figcaption>共质心布局：ABBA 中心对称排列使两个匹配器件的质心重合，抵消一阶工艺梯度；指宽、间距与器件数量仅为示意。</figcaption>
+        </figure>
 
         <p><strong>指状交叉（Interdigitation）</strong>是共质心的另一种表述——将多个晶体管的指状单元交替排列，使得每个晶体管都"看到"相似的平均环境。对于电流镜阵列或电阻梯形网络，这种技术至关重要。</p>
 
@@ -74,7 +115,7 @@
             <strong>一个经验法则：</strong>新的模拟版图工程师画一个简单的差分对，可能需要半天。而一个有十年经验的工程师画同样的电路——除了共质心、虚拟器件、保护环和屏蔽之外，他还会考虑metal slotting（防应力空洞）、STI应力对器件匹配的影响、以及RDX（光学邻近效应校正）可能带来的不对称——需要一整天。多出来的半天，就是"经验"在版图上留下的痕迹。
         </div>
 
-        <h3>18.2 寄生效应管理</h3>
+        <h2>18.2 寄生效应管理</h2>
 
         <p>在模拟电路设计中，理想的原理图仿真（pre-layout simulation）总是比实际流片出来的芯片好得多。造成这种差距的最主要原因就是——<strong>寄生效应（Parasitics）</strong>。</p>
 
@@ -88,11 +129,71 @@
 
         <p><strong>IR Drop（电压降）</strong>——电源网络中金属走线的电阻导致远离电源焊盘（pad）的区域电压下降。模拟电路的PSRR再高，也经受不起超过50mV的电源电压下降。因此，模拟电源网络需要足够的金属宽度——通常每mA电流至少需要1µm的顶层金属宽度——并尽可能使用多层金属并联以降低电阻。</p>
 
-        <h3>18.3 衬底噪声隔离</h3>
+        <div class="math-equation" role="group" aria-label="电源走线电压降与电阻公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="电源走线电压降与电阻公式，可横向滚动">
+                <math display="block" aria-label="ΔV 等于 I 乘 R，且 R 等于 ρL 除以 W H">
+                    <mrow><mi>Δ</mi><mi>V</mi><mo>=</mo><mi>I</mi><mo>·</mo><mi>R</mi><mo>,</mo><mspace width="0.6em"/><mi>R</mi><mo>=</mo><mfrac><mrow><mi>ρ</mi><mi>L</mi></mrow><mrow><mi>W</mi><mi>H</mi></mrow></mfrac></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>其中 I 为走线电流，R 为走线电阻（ρ 为金属电阻率，L、W、H 为长度、宽度、厚度）。要压低 IR Drop，就加宽走线（W）或并联多层金属（等效减小 R）。</p>
+
+        <h2>18.3 衬底噪声隔离</h2>
 
         <p>衬底噪声隔离是混合信号芯片设计中最棘手的问题之一。与电源网络上的噪声不同——电源噪声可以通过LDO和去耦电容管理——衬底噪声是一种"看不见、摸不着、仿真也难以精确建模"的干扰。</p>
 
         <p><strong>衬底噪声的主要来源</strong>是数字电路的开关活动。当时钟沿到达时，大量寄存器和组合逻辑同时触发，产生巨大的瞬态电流。这个电流通过芯片的电源分配网络——特别是通过VSS/GND焊盘——流入衬底。如果数字部分的衬底接触（substrate contact）与模拟部分的衬底接触之间没有足够的隔离，噪声就会通过衬底这个"共享电阻网络"传播到模拟模块中。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-sub-title fig-sub-desc" viewBox="0 0 660 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-sub-title">衬底噪声耦合与保护环</title>
+                <desc id="fig-sub-desc">数字模块的开关电流注入共享衬底并向模拟模块传播，保护环将模拟模块包围以旁路噪声电流。</desc>
+                <rect width="660" height="210" rx="16" fill="#f6fbf7"/>
+                <rect x="20" y="140" width="620" height="52" rx="10" fill="#e6e6f0" stroke="#9a9ab5" stroke-width="2"/>
+                <text x="40" y="172" font-size="12" fill="#475569">共享 P 型衬底</text>
+                <rect x="50" y="40" width="180" height="76" rx="10" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                <text x="140" y="74" font-size="13" text-anchor="middle" fill="#1e293b">数字模块</text>
+                <text x="140" y="96" font-size="11" text-anchor="middle" fill="#475569">开关电流尖峰</text>
+                <rect x="430" y="48" width="170" height="66" rx="10" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <text x="515" y="76" font-size="13" text-anchor="middle" fill="#1e293b">模拟模块</text>
+                <text x="515" y="98" font-size="11" text-anchor="middle" fill="#475569">高灵敏度节点</text>
+                <rect x="412" y="36" width="206" height="90" rx="12" fill="none" stroke="#d96a6a" stroke-width="4"/>
+                <text x="515" y="28" font-size="11" text-anchor="middle" fill="#b03030">保护环 / 深 N 阱</text>
+                <path d="M140 116 q0 34 40 34 q120 0 200 0 q40 0 40 -40" fill="none" stroke="#b03030" stroke-width="2.5" stroke-dasharray="6 5"/>
+                <g fill="#b03030"><path d="M414 116 l6 -12 6 12z"/></g>
+                <text x="300" y="188" font-size="11" text-anchor="middle" fill="#475569">噪声电流经衬底传播，保护环将大部分电流引入地而非进入敏感节点</text>
+            </svg>
+            <figcaption>衬底噪声耦合：数字开关电流注入共享衬底并横向传播；保护环/深 N 阱为噪声电流提供低阻旁路，保护模拟模块。几何尺寸与隔离度为示意。</figcaption>
+        </figure>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：隔离技术速查</strong>（隔离度为常见量级示意，非特定工艺保证值）</p>
+            <div role="group" aria-label="选择隔离技术" style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="iso-btn" data-key="g1">单层 P+ 环</button>
+                <button type="button" class="iso-btn" data-key="g2">双层保护环</button>
+                <button type="button" class="iso-btn" data-key="dnw">深 N 阱</button>
+                <button type="button" class="iso-btn" data-key="dt">隔离沟槽</button>
+            </div>
+            <p id="iso-out" aria-live="polite" style="margin-bottom:0;">选择隔离技术，查看典型隔离度、面积开销与适用场景。</p>
+        </div>
+        <script>
+        (function(){
+          var data = {
+            g1: '单层 P+ 保护环：典型 10–20 dB，面积开销低，所有 CMOS 工艺可用；适用于轻度隔离需求。',
+            g2: '双层保护环（P+ 加 N+）：典型 20–30 dB，面积开销低到中；通用模拟模块隔离的常见选择。',
+            dnw: '深 N 阱隔离（DNW）：典型 30–50 dB，面积开销中，需要工艺提供 DNW 选项；适用于关键模拟模块与 ADC。',
+            dt: '隔离沟槽（Deep Trench）：典型 50–70 dB，面积开销高，需要特殊工艺（如 SOI）；适用于 RF 前端与极高灵敏度电路。'
+          };
+          var out = document.getElementById('iso-out');
+          var btns = document.querySelectorAll('.iso-btn');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', function(){
+              out.textContent = data[this.getAttribute('data-key')] || '';
+            });
+          }
+        })();
+        </script>
 
         <p>以下几种隔离技术按效果递增排列：</p>
 
@@ -149,13 +250,40 @@
             <strong>特别注意：</strong>衬底噪声耦合是出了名的"仿真不准确"的问题。因为衬底的物理模型——包括衬底掺杂浓度、外延层厚度、封装寄生、PCB走线——都是频域和时域相关的精确建模极其困难。很多时候，衬底噪声问题是在芯片回来之后才被发现，而修复的唯一方法是"改版"——重新设计版图。因此，对于混合信号芯片，在版图规划阶段就留出足够的隔离空间永远是明智的投资。经验法则是：<strong>关键模拟模块与数字模块的距离至少保持100µm以上，且中间有双层保护环。</strong>
         </div>
 
-        <h3>18.4 数模混合仿真</h3>
+        <h2>18.4 数模混合仿真</h2>
 
         <p>在数字IC设计中，我们用Verilog/SystemVerilog仿真来验证功能。在模拟IC设计中，我们用SPICE（晶体管级）仿真来验证电路。在混合信号芯片中，我们需要<strong>同时验证模拟和数字部分的交互</strong>——这就是数模混合仿真（Mixed-Signal Simulation）。</p>
 
         <p>混合仿真的挑战在于<strong>仿真速度</strong>和<strong>精度</strong>之间的权衡。纯SPICE仿真精度最高，但一个包含数百万数字门的SoC用SPICE仿真——即使只仿真1ms的芯片行为——也可能需要运行几个月。纯数字仿真（RTL仿真）很快，但无法捕捉模拟的连续时间行为、噪声和失真。</p>
 
         <p>解决方案是<strong>AMS（Analog Mixed-Signal）验证流程</strong>——在同一个仿真环境中同时运行数字部分的RTL仿真和模拟部分的晶体管级或行为级仿真。EDA工具会自动处理模拟和数字域之间的信号接口，包括时序同步、电压域转换和处理双向信号。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-ams-title fig-ams-desc" viewBox="0 0 660 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-ams-title">AMS 混合信号仿真的域划分</title>
+                <desc id="fig-ams-desc">模拟域运行 SPICE 或 Verilog-AMS，数字域运行 RTL，两者通过 AMS 接口完成域转换与事件同步。</desc>
+                <rect width="660" height="200" rx="16" fill="#f6fbf7"/>
+                <rect x="24" y="40" width="200" height="120" rx="12" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <text x="124" y="76" font-size="13" text-anchor="middle" fill="#1e293b">模拟域</text>
+                <text x="124" y="100" font-size="11" text-anchor="middle" fill="#475569">SPICE / Verilog-AMS</text>
+                <text x="124" y="122" font-size="11" text-anchor="middle" fill="#475569">连续时间、精度高、慢</text>
+                <rect x="436" y="40" width="200" height="120" rx="12" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                <text x="536" y="76" font-size="13" text-anchor="middle" fill="#1e293b">数字域</text>
+                <text x="536" y="100" font-size="11" text-anchor="middle" fill="#475569">RTL / SystemVerilog</text>
+                <text x="536" y="122" font-size="11" text-anchor="middle" fill="#475569">离散事件、快</text>
+                <rect x="252" y="66" width="156" height="68" rx="10" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                <text x="330" y="94" font-size="12" text-anchor="middle" fill="#1e293b">AMS 接口</text>
+                <text x="330" y="114" font-size="11" text-anchor="middle" fill="#475569">域转换 / 事件同步</text>
+                <g stroke="#147f80" stroke-width="2.5" fill="none">
+                    <path d="M224 88 h28"/><path d="M408 88 h28"/><path d="M408 112 h-28"/><path d="M224 112 h28"/>
+                </g>
+                <g fill="#147f80">
+                    <path d="M248 82 l10 6 -10 6z"/><path d="M432 82 l10 6 -10 6z"/><path d="M200 106 l-10 6 10 6z"/><path d="M384 106 l-10 6 10 6z"/>
+                </g>
+                <text x="330" y="178" font-size="11" text-anchor="middle" fill="#475569">行为级模型可把全芯片仿真加速 10³–10⁵ 倍（典型口径）</text>
+            </svg>
+            <figcaption>AMS 仿真把模拟域（连续时间）与数字域（离散事件）放入同一环境，由 AMS 接口完成电压域与事件的转换。加速倍数为典型口径的示意。</figcaption>
+        </figure>
 
         <p>描述混合信号模块行为的标准化语言是<strong>Verilog-AMS</strong>（Verilog Analog and Mixed-Signal）。它扩展了Verilog HDL，引入了模拟连续时间建模能力。用Verilog-AMS，你可以为一个ADC撰写一个行为级模型——这个模型不是晶体管级的，但精确地描述了ADC的量化行为、采样延迟、噪声和失真。用这个模型替代晶体管级网表进行全芯片仿真，速度可以快10³-10⁵倍。</p>
 
@@ -223,7 +351,7 @@ module sar_adc_10bit (
 
 endmodule</code></pre>
 
-        <h3>18.5 混合信号签核</h3>
+        <h2>18.5 混合信号签核</h2>
 
         <p>当所有模块都设计完成、仿真验证通过之后，芯片进入<strong>签核（Signoff）</strong>阶段——这是流片前最后一道质量关口。混合信号芯片的签核比纯数字或纯模拟芯片复杂得多，因为需要同时满足两个世界的签核要求。</p>
 
@@ -243,7 +371,7 @@ endmodule</code></pre>
             <strong>真实的"踩坑"故事：</strong>这是我亲身经历的一个教训。2019年参与一颗28nm的混合信号SoC芯片，芯片包含一个12位Pipeline ADC和一个高性能数字核心。第一次流片回来，ADC在测试中只能达到9位ENOB——损失了整整3位。我们花了无数小时检查ADC的原理图和版图，没有发现任何设计问题。最后，一个资深的工程师建议："把数字部分的时钟关掉，只测ADC。"——结果ADC达到了11.8位ENOB，接近设计目标。问题找到了：数字时钟信号（50MHz方波）通过顶层金属走线从ADC的采样电容上方经过，时钟的开关噪声通过金属层间的耦合电容注入到了采样电容中。这个耦合现象在版图设计时被完全忽略了，因为我们在画版图时只检查了"是否违反DRC间距规则"——但那里没有违反DRC，只是走线很近。修复方案是将ADC上方的所有数字时钟走线避开，并在ADC区域上方添加一层接地的顶层金属屏蔽层。这是第二次流片。"数字时钟的谐波通过层间耦合注入模拟采样节点"——这个教训，我至今记忆犹新。一个看似无辜的走线决策，让一颗芯片多花了六个月和数十万美元的流片费用。
         </div>
 
-        <h3>18.6 本章小结</h3>
+        <h2>18.6 本章小结</h2>
 
         <p>这一章我们深入了混合信号设计的核心挑战和解决方案。我们从模拟版图技术入手——共质心匹配、虚拟器件、保护环、屏蔽和深N阱隔离——这些是确保模拟性能不因物理布局而降级的"基本功"。我们理解了寄生效应——R、C、CC——以及它们如何改变模拟电路的频率行为和精度。我们研究了衬底噪声隔离的多层次策略——从保护环到隔离沟槽，从电源域分割到片上退耦。我们了解了数模混合仿真——AMS验证流程、Verilog-AMS行为建模和实数建模——这些是确保模拟和数字部分在芯片上和谐共存的"虚拟验证"手段。最后，我们走完了混合信号签核的流程——从DRC/LVS、ESD检查到IR drop、EM和蒙特卡洛工艺角仿真。</p>
 
@@ -256,7 +384,7 @@ endmodule</code></pre>
             <a href="index.html">📖 返回目录</a>
             <a href="19.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

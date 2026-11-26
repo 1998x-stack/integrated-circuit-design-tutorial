@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第25章 EDA工具链实战 | 集成电路·从入门到精通</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第25章 EDA工具链实战</h2>
+        <h1>第25章 EDA工具链实战</h1>
 
         <p>大家好，我是你们的讲师。走到这一章，我们已经学过了从半导体物理到SoC架构、从RTL设计到先进封装的几乎所有芯片设计环节。但你有没有想过一个问题：<strong>这些环节是怎么串起来的？</strong>答案就是EDA（Electronic Design Automation）工具链——它是芯片设计的"操作系统"，把从RTL代码到GDSII版图的所有步骤连接成一个自动化流程。</p>
 
         <p>让我们坦诚地说：EDA工具是芯片设计中最不性感、但又最不可或缺的部分。没有哪个工程师喜欢花一下午等布局布线工具跑完，或者花三天调试一个莫名其妙的SDC约束错误。但是没有EDA工具，一颗有十亿个晶体管的芯片靠手工是绝对画不出来的。这一章我们从"工具使用者"的角度，带你看清楚整个EDA生态的面貌——从商业巨头的三足鼎立，到开源工具的异军突起，再到云端EDA和AI辅助设计这些2025年的最新趋势。</p>
 
-        <h3>25.1 EDA生态全景</h3>
+        <h2>25.1 EDA生态全景</h2>
 
         <p>全球EDA市场由三家公司主导，被称为"EDA三巨头"——这个格局已经维持了超过三十年。2025年全球EDA市场规模约为180亿美元，这三家加起来占了约75%的份额。</p>
 
@@ -62,7 +73,39 @@
 
         <p><strong>国产EDA（2025年现状）：</strong>中国大陆的EDA产业在过去五年取得了显著的进步。华大九天（Empyrean）是目前国内最全面的EDA供应商，在模拟IC设计（Aether版图工具、ALPS仿真器）和LCD面板设计领域具有竞争力。合见工软在数字仿真和验证领域推出了UVS仿真器和UniVista调试平台，已经在国内多家设计公司导入。芯和半导体（Xpeedic）专注于射频和先进封装领域的EDA工具，特别是2.5D/3D封装的SI/PI仿真。国产EDA在点工具（单个环节的工具）方面已经有可用的替代方案，但在全流程整合和先进工艺支持方面，与三巨头仍有明显差距——这需要时间和大量流片数据积累才能缩小。</p>
 
-        <h3>25.2 数字设计工具链</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-eda-title fig-eda-desc" viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-eda-title">EDA 生态格局</title>
+                <desc id="fig-eda-desc">三大商业巨头在数字、模拟、物理验证各有所长，下方是国产 EDA 与开源工具链。</desc>
+                <rect width="680" height="210" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">商业三巨头（各有所长的黄金工具）</text>
+                <g stroke-width="2">
+                    <rect x="30" y="40" width="196" height="86" rx="8" fill="#d9ecff" stroke="#6aa9e0"/>
+                    <rect x="242" y="40" width="196" height="86" rx="8" fill="#e7dcff" stroke="#8a6ee0"/>
+                    <rect x="454" y="40" width="196" height="86" rx="8" fill="#fdf2df" stroke="#d9a441"/>
+                </g>
+                <g font-size="11" fill="#1e293b">
+                    <text x="128" y="64" text-anchor="middle"><tspan font-size="12">Synopsys</tspan></text>
+                    <text x="128" y="86" text-anchor="middle">Fusion Compiler</text><text x="128" y="104" text-anchor="middle">PrimeTime / VCS</text>
+                    <text x="340" y="64" text-anchor="middle"><tspan font-size="12">Cadence</tspan></text>
+                    <text x="340" y="86" text-anchor="middle">Virtuoso / Innovus</text><text x="340" y="104" text-anchor="middle">Palladium / Protium</text>
+                    <text x="552" y="64" text-anchor="middle"><tspan font-size="12">Siemens EDA</tspan></text>
+                    <text x="552" y="86" text-anchor="middle">Calibre (DRC/LVS)</text><text x="552" y="104" text-anchor="middle">Tessent (DFT)</text>
+                </g>
+                <text x="20" y="152" font-size="12" fill="#1e293b">国产与开源：点工具可用，全流程仍在追赶</text>
+                <g stroke-width="2">
+                    <rect x="30" y="164" width="300" height="34" rx="8" fill="#cfe9d4" stroke="#5a9e6b"/>
+                    <rect x="346" y="164" width="304" height="34" rx="8" fill="#eef4fb" stroke="#8aa0ad"/>
+                </g>
+                <g font-size="11" fill="#1e293b">
+                    <text x="180" y="186" text-anchor="middle">国产：华大九天 / 合见工软 / 芯和</text>
+                    <text x="498" y="186" text-anchor="middle">开源：Yosys / OpenROAD / Magic / KLayout</text>
+                </g>
+            </svg>
+            <figcaption>EDA 生态格局：Synopsys、Cadence、Siemens EDA 分别在数字、模拟、物理验证与 DFT 上较强；国产 EDA（华大九天等）在点工具上已有可用方案，开源工具链则覆盖了从综合到物理验证的学习向流程。市场份额与能力为定性示意。</figcaption>
+        </figure>
+
+        <h2>25.2 数字设计工具链</h2>
 
         <p>对于个人学习者和小型团队，商业EDA工具高昂的授权费用是一个巨大的门槛——一套Synopsys/Cadence的完整数字设计流程工具链，年授权费用动辄几十万美元，还绑定特定工艺库。好消息是：<strong>开源EDA工具链在2025年已经具备了从RTL到GDSII的完整能力，虽然质量和工艺支持不如商业工具，但用于学习和早期原型验证完全足够。</strong></p>
 
@@ -75,6 +118,33 @@
         <p><strong>Magic / KLayout（版图查看与编辑）：</strong>Magic是经典的开源版图编辑器，起源于UC Berkeley，经过几十年仍然在维护中。KLayout是一个更现代化的版图查看器，支持巨大的GDSII文件打开、DRC检查和脚本化操作。它是很多小型设计团队和学术团队的首选。</p>
 
         <p><strong>Netgen（LVS）：</strong>Netgen与Magic搭配使用，提供LVS（版图与原理图一致性检查）功能。它从Magic版图中提取电路网表，与被综合的网表进行对比，检查连接和器件是否完全匹配。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-os-title fig-os-desc" viewBox="0 0 680 170" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-os-title">开源 RTL-to-GDS 工具链</title>
+                <desc id="fig-os-desc">从 RTL 经 Yosys 综合、OpenROAD 布局布线、Magic/KLayout 版图到 Netgen LVS 的开源链路。</desc>
+                <rect width="680" height="170" rx="16" fill="#f6fbf7"/>
+                <defs><marker id="arw2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5a9e6b"/></marker></defs>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="20" y="52" width="96" height="56" rx="6"/>
+                    <rect x="150" y="52" width="110" height="56" rx="6"/>
+                    <rect x="294" y="52" width="120" height="56" rx="6"/>
+                    <rect x="448" y="52" width="110" height="56" rx="6"/>
+                    <rect x="592" y="52" width="68" height="56" rx="6"/>
+                </g>
+                <g stroke="#5a9e6b" stroke-width="2" marker-end="url(#arw2)"><path d="M116 80 h28"/><path d="M260 80 h28"/><path d="M414 80 h28"/><path d="M558 80 h28"/></g>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <text x="68" y="76">RTL</text><text x="68" y="92">Verilog</text>
+                    <text x="205" y="76">Yosys</text><text x="205" y="92">逻辑综合</text>
+                    <text x="354" y="76">OpenROAD</text><text x="354" y="92">布局布线/STA</text>
+                    <text x="503" y="76">Magic/KLayout</text><text x="503" y="92">版图/LVS</text>
+                    <text x="626" y="82">GDSII</text>
+                </g>
+                <text x="20" y="30" font-size="12" fill="#475569">开源链路已能覆盖 RTL→GDS 全程，常用于教学与早期原型</text>
+                <text x="354" y="142" font-size="11" text-anchor="middle" fill="#475569">商业工具的优势主要在先进工艺库支持与 PPA 调优的长期积累</text>
+            </svg>
+            <figcaption>开源 RTL-to-GDS 工具链：Yosys（综合）、OpenROAD（布局布线/STA）、Magic/KLayout（版图）、Netgen（LVS）。它在教学与早期原型上可用，先进工艺支持与 PPA 仍逊于商业流程。阶段划分为示意。</figcaption>
+        </figure>
 
         <table>
             <thead>
@@ -139,7 +209,7 @@
             </tbody>
         </table>
 
-        <h3>25.3 TCL/Python脚本化</h3>
+        <h2>25.3 TCL/Python脚本化</h2>
 
         <p>任何一位"EDA老兵"都会告诉你：<strong>不会写脚本的芯片设计工程师不是好工程师。</strong>EDA工具的操作界面再好，如果每天都要手工点击GUI操作，你的生产率会极低。脚本化是CAD工程师（CAD Engineer，也叫Tool/Flow工程师）的看家本领。</p>
 
@@ -209,7 +279,7 @@ clean:
 
         <p><strong>CI for Chip Design：</strong>越来越多的芯片团队开始将EDA流程集成到CI/CD流水线中。使用Jenkins或GitLab CI，每次代码提交到git仓库时，自动触发RTL lint检查、仿真回归测试、甚至自动综合和时序报告。如果某次提交导致setup违例增加了5ps，CI会发送告警邮件——这个反馈闭环对于维护RTL质量至关重要。</p>
 
-        <h3>25.4 云端EDA</h3>
+        <h2>25.4 云端EDA</h2>
 
         <p>EDA工具有一个让所有公司头疼的问题：<strong>授权费和本地IT基础设施成本。</strong>一套完整的商业EDA license每年可能需要花费数百万美元，而你需要维护一个庞大的服务器集群来运行这些工具。云端EDA（Cloud EDA）在2023-2025年间迅速崛起，正在改变这种局面。</p>
 
@@ -223,7 +293,37 @@ clean:
             <strong>真实案例：</strong>一家AI芯片初创公司从无到有设计一颗7nm AI推理芯片。按照传统模式，他们需要购买约200万美元的EDA年费license和50万美元的服务器基础设施——这还不包括IT运维人员工资。他们采用了全云端EDA策略：Synopsys Cloud用于综合和STA，Cadence Cloud用于布局布线和仿真，全部按分钟计费。整个项目周期（18个月）的EDA总成本约为40万美元，其中约60%花费在tape-out前三个月的密集验证和物理设计阶段。最重要的是，云平台的弹性计算资源让他们将物理设计周期从通常的6个月压缩到了4个月——在芯片行业，<strong>时间就是金钱，提前两个月tape-out带来的市场先发优势远远超过了节省下的费用。</strong>
         </div>
 
-        <h3>25.5 AI辅助设计</h3>
+        <p>按分钟计费的云 EDA，其总成本可以粗略写成“单价 × 时长”的形式：</p>
+        <div class="math-equation" role="group" aria-label="云 EDA 成本模型">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="云 EDA 成本公式，可横向滚动">
+                <math display="block" aria-label="云 EDA 总成本 C 等于每小时单价 r 乘以使用时长 t">
+                    <mrow><mi>C</mi><mo>=</mo><mi>r</mi><mo>·</mo><mi>t</mi></mrow>
+                </math>
+            </div>
+        </div>
+        <p>其中 <em>r</em> 为每秒（或每小时）的 license 单价，<em>t</em> 为实际占用时长。burst 模式的价值就在于把 <em>t</em> 仅覆盖高峰时段，而不必为全年峰值付费。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：云 EDA 成本估算</strong>（输入为教学示意值）</p>
+            <label>单价 (美元/小时)：<input type="number" id="cloud-rate" value="12" min="0" step="1" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">使用时长 (小时)：<input type="number" id="cloud-hrs" value="8000" min="0" step="100" style="width:6.5rem;"></label>
+            <p><button type="button" id="cloud-calc">估算成本</button> <output id="cloud-out" aria-live="polite">总成本 ≈ —（点击计算）</output></p>
+            <p style="margin-bottom:0;font-size:0.9rem;color:#475569;">C = r · t，仅用于对比“峰值突发”与“全年包年”的成本量级，不含存储与数据传辁费用。</p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('cloud-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var r = parseFloat(document.getElementById('cloud-rate').value) || 0;
+            var t = parseFloat(document.getElementById('cloud-hrs').value) || 0;
+            var out = document.getElementById('cloud-out');
+            out.textContent = '总成本 ≈ $' + (r * t).toLocaleString('en-US', {maximumFractionDigits: 0}) + '（' + t + ' 小时 × $' + r + '/小时）';
+          });
+        })();
+        </script>
+
+        <h2>25.5 AI辅助设计</h2>
 
         <p>如果说2023年是"AI for EDA"的元年，2025-2026年就是这个领域的爆发期。几乎所有的EDA巨头都推出了AI驱动的工具，而这些工具正在从根本上改变芯片设计的方式。</p>
 
@@ -234,6 +334,29 @@ clean:
         <p><strong>Cadence Cerebrus：</strong>Cadence对DSO.ai的回应。Cerebrus也是一个基于强化学习的PPA优化引擎，但专注于Cadence的数字实现工具链（Genus + Innovus）。与DSO.ai相比，Cerebrus更强调与现有Cadence流程的深度集成——它是作为Innovus的一个插件运行的，而不是一个独立的代理系统。Cerebrus在2024-2025年的实际项目中表现出色，尤其是在先进节点（5nm以下）的物理设计收敛上。</p>
 
         <p><strong>NVIDIA DREAMPlace：</strong>学术界和工业界的一个里程碑式成果。DREAMPlace把芯片布局问题转化为了一个深度学习模型中的"可微"计算——布局原本是一个困难的组合优化问题，但DREAMPlace利用GPU的并行计算能力和自动微分框架（PyTorch）来实现高效的布局优化。DREAMPlace在布局质量和运行速度上都显著超越了传统的基于解析法的布局器。虽然NVIDIA没有将DREAMPlace直接商业化，但它已经被集成到了多个商业和开源布局工具中。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-ai-title fig-ai-desc" viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-ai-title">AI 辅助设计的优化闭环</title>
+                <desc id="fig-ai-desc">强化学习引擎在设计空间中尝试参数组合，用预测模型评估 PPA，反馈迭代搜寻更优解。</desc>
+                <rect width="680" height="190" rx="16" fill="#f6fbf7"/>
+                <defs><marker id="arw3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#8a6ee0"/></marker></defs>
+                <g fill="#e7dcff" stroke="#8a6ee0" stroke-width="2">
+                    <rect x="40" y="70" width="130" height="52" rx="8"/>
+                    <rect x="250" y="70" width="150" height="52" rx="8"/>
+                    <rect x="480" y="70" width="160" height="52" rx="8"/>
+                </g>
+                <g stroke="#8a6ee0" stroke-width="2" marker-end="url(#arw3)"><path d="M170 96 h76"/><path d="M400 96 h76"/></g>
+                <path d="M560 122 q0 46 -260 46 q-260 0 -260 -46" fill="none" stroke="#5a9e6b" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arw3)"/>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <text x="105" y="92">参数候选</text><text x="105" y="110">floorplan / VT</text>
+                    <text x="325" y="92">预测与评估</text><text x="325" y="110">PPA / 时序报告</text>
+                    <text x="560" y="92">择优更新</text><text x="560" y="110">强化学习策略</text>
+                </g>
+                <text x="340" y="182" font-size="11" text-anchor="middle" fill="#475569">人在环路：目标、约束与最终决策仍由工程师设定</text>
+            </svg>
+            <figcaption>AI 辅助设计的优化闭环：强化学习引擎提出参数候选，工具评估 PPA 与时序结果，策略再据反馈迭代，快速探索人工作业难以遍历的设计空间。循环与参数类别为示意。</figcaption>
+        </figure>
 
         <div class="tip">
             <strong>一个中肯的判断：</strong>在2025-2026年的时间点，AI辅助EDA工具的表现令人印象深刻，但它们远远没有到"取代人类设计师"的程度。AI就像是你的"超能力助手"——它可以在几小时内探索完一个人类工程师需要几周才能评估完的设计选项空间，但它仍然需要人类设定目标、判断结果、以及做出那些涉及物理直觉和工程经验的最终决策。一个好的比喻是：AI让EDA从"手动挡"变成了"自动挡"——开车更轻松了，但目的地还是由你来定。这一点在我们下一章讨论τ定律时，会做更深入的展开。
@@ -246,7 +369,7 @@ clean:
             <a href="index.html">📖 返回目录</a>
             <a href="26.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第7章 集成电路设计方法论</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,10 +52,10 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第7章 集成电路设计方法论</h2>
+        <h1>第7章 集成电路设计方法论</h1>
 
         <p>大家好，我是你们的讲师。前六章我们从半导体物理到晶体管、从CMOS电路到Verilog硬件描述、从芯片制造到工艺演进——这些知识点构成了芯片设计的"硬技能"。但还有一个同样重要的问题：<strong>我们怎么组织和管理芯片设计这件极其复杂的事情？</strong></p>
 
@@ -52,7 +63,7 @@
 
         <p>这一章，我们将系统地学习芯片设计的"元知识"：为什么要分层次抽象？自顶向下和自底向上各有什么优劣？Y-Chart模型如何统一了我们对设计的理解？以及，2025年的设计方法正在发生什么样的变革？</p>
 
-        <h3>7.1 设计抽象层级</h3>
+        <h2>7.1 设计抽象层级</h2>
 
         <p>集成电路设计的核心挑战是<strong>复杂度管理</strong>。让一个工程师直接管理几百亿个晶体管的细节是不可能的——人脑能同时处理的信息远没有这么多。解决方案是<strong>抽象</strong>（abstraction）：把系统分层，每层只关心特定粒度的细节。</p>
 
@@ -69,7 +80,65 @@
 
         <p>抽象的哲学是：每一层都对下层隐藏实现细节，对上层提供简化接口。这样，从事不同层级的设计师可以并行工作、各自关注自己的复杂度范围内的问题。</p>
 
-        <h3>7.2 自顶向下与自底向上</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-abs-title fig-abs-desc" viewBox="0 0 520 310" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-abs-title">数字 IC 设计的抽象层级金字塔</title>
+                <desc id="fig-abs-desc">从顶部的系统级到底部的物理级共六个抽象层级，越向下细节越多、抽象度越低。</desc>
+                <rect width="520" height="310" rx="16" fill="#f6fbf7"/>
+                <g stroke="#ffffff" stroke-width="2" text-anchor="middle" font-size="14" fill="#1e293b">
+                    <polygon points="190,20 330,20 356,66 164,66" fill="#d9ecff"/>
+                    <polygon points="164,66 356,66 382,112 138,112" fill="#cbe6f5"/>
+                    <polygon points="138,112 382,112 408,158 112,158" fill="#cfe9d4"/>
+                    <polygon points="112,158 408,158 434,204 86,204" fill="#bfe0c6"/>
+                    <polygon points="86,204 434,204 460,250 60,250" fill="#fde9c8"/>
+                    <polygon points="60,250 460,250 486,296 34,296" fill="#f7d9a0"/>
+                </g>
+                <g text-anchor="middle" font-size="14" fill="#1e293b">
+                    <text x="260" y="48">系统级</text>
+                    <text x="260" y="94">行为级</text>
+                    <text x="260" y="140">RTL</text>
+                    <text x="260" y="186">门级</text>
+                    <text x="260" y="232">晶体管级</text>
+                    <text x="260" y="278">物理级（版图）</text>
+                </g>
+                <text x="260" y="16" text-anchor="middle" font-size="11" fill="#475569">抽象度高 · 细节少</text>
+            </svg>
+            <figcaption>数字 IC 设计的六级抽象：自上而下抽象度降低、细节增多；每层向下隐藏实现、向上提供简化接口。</figcaption>
+        </figure>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：抽象层级速查</strong></p>
+            <div role="group" aria-label="选择抽象层级" style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="abs-btn" data-key="sys">系统级</button>
+                <button type="button" class="abs-btn" data-key="beh">行为级</button>
+                <button type="button" class="abs-btn" data-key="rtl">RTL</button>
+                <button type="button" class="abs-btn" data-key="gate">门级</button>
+                <button type="button" class="abs-btn" data-key="tr">晶体管级</button>
+                <button type="button" class="abs-btn" data-key="phy">物理级</button>
+            </div>
+            <p id="abs-out" aria-live="polite" style="margin-bottom:0;">选择上面的层级，查看它关注的细节与典型产物。</p>
+        </div>
+        <script>
+        (function(){
+          var data = {
+            sys: '系统级：关注算法选择、吞吐/延迟与功耗预算；典型产物是系统模型与架构规格。',
+            beh: '行为级：关注功能行为，不约束硬件结构；典型产物是行为模型（一般不可直接综合）。',
+            rtl: 'RTL：关注寄存器之间的数据流动与组合逻辑；典型产物是可综合的 Verilog/SystemVerilog。',
+            gate: '门级：关注基本逻辑门与触发器的网表连接；典型产物是综合后的门级网表。',
+            tr: '晶体管级：关注 NMOS/PMOS 的尺寸与偏置；典型产物是电路图与晶体管网表（模拟设计的核心层）。',
+            phy: '物理级：关注晶体管、互连线与接触孔的几何形状；典型产物是 GDSII 版图。'
+          };
+          var out = document.getElementById('abs-out');
+          var btns = document.querySelectorAll('.abs-btn');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', function(){
+              out.textContent = data[this.getAttribute('data-key')] || '';
+            });
+          }
+        })();
+        </script>
+
+        <h2>7.2 自顶向下与自底向上</h2>
 
         <h4>自顶向下（Top-Down）</h4>
 
@@ -128,7 +197,7 @@
             </tbody>
         </table>
 
-        <h3>7.3 Y-Chart模型</h3>
+        <h2>7.3 Y-Chart模型</h2>
 
         <p>1983年，Daniel Gajski和Robert Kuhn提出了一个统一描述芯片设计空间的三维模型——<strong>Y-Chart</strong>（又称Gajski-Kuhn模型）。这个模型将设计维度分为三个相互正交的域：</p>
 
@@ -140,9 +209,40 @@
 
         <p>Y-Chart的外围是抽象层级（系统、算法、功能、逻辑、电路），从外到内逐级细化。芯片设计过程就是在这三个域之间反复"切换"——例如，RTL设计（行为域）→ 逻辑综合（映射到结构域）→ 物理设计（映射到物理域）→ 提取寄生参数（回到行为域做后仿真验证）→ 发现问题 → 回到RTL修改 → 再综合 → 再物理设计……</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-ychart-title fig-ychart-desc" viewBox="0 0 520 330" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-ychart-title">Y-Chart 模型的三个设计域与抽象层级</title>
+                <desc id="fig-ychart-desc">行为域、结构域、物理域成三足鼎立之势，外围嵌套的三角形环代表从电路到系统的抽象层级。</desc>
+                <rect width="520" height="330" rx="16" fill="#f6fbf7"/>
+                <g stroke="#147f80" stroke-width="3" fill="none">
+                    <line x1="260" y1="175" x2="260" y2="35"/>
+                    <line x1="260" y1="175" x2="85" y2="290"/>
+                    <line x1="260" y1="175" x2="435" y2="290"/>
+                    <polygon points="260,35 85,290 435,290" stroke="#8fb8c0" stroke-width="2"/>
+                    <polygon points="260,56 111,273 409,273" stroke="#8fb8c0" stroke-width="2"/>
+                    <polygon points="260,91 155,241 365,241" stroke="#8fb8c0" stroke-width="2"/>
+                    <polygon points="260,126 199,214 321,214" stroke="#8fb8c0" stroke-width="2"/>
+                </g>
+                <circle cx="260" cy="175" r="7" fill="#e0a94a"/>
+                <g font-size="13" fill="#1e293b" text-anchor="middle">
+                    <text x="260" y="20" font-size="15">行为域（做什么）</text>
+                    <text x="110" y="312">结构域（由什么组成）</text>
+                    <text x="410" y="312">物理域（怎么布局）</text>
+                </g>
+                <g font-size="11" fill="#475569" text-anchor="middle">
+                    <text x="260" y="48">系统</text>
+                    <text x="260" y="75">算法</text>
+                    <text x="260" y="110">功能</text>
+                    <text x="260" y="146">逻辑</text>
+                    <text x="260" y="170">电路</text>
+                </g>
+            </svg>
+            <figcaption>Y-Chart（Gajski-Kuhn 模型）：三个正交的设计域（行为/结构/物理）与从电路到系统的抽象层级；设计迭代就是在域与层级间反复映射。</figcaption>
+        </figure>
+
         <p>Y-Chart模型的美妙之处在于：它揭示了芯片设计本质上是一个在多个域和多个抽象层级间反复迭代的"螺旋式收敛"过程——而不是教科书上看起来那么线性的"从Spec到Tape-out直通车"。在实际项目中，你会在这个螺旋中绕很多圈。</p>
 
-        <h3>7.4 数字/模拟/混合信号流程</h3>
+        <h2>7.4 数字/模拟/混合信号流程</h2>
 
         <h4>数字设计流程（RTL-to-GDSII）</h4>
 
@@ -161,6 +261,37 @@
 
         <p>模拟设计极度依赖工程师的经验。"画版图"这个步骤类似于数字设计师眼中的"用铅笔在纸上画晶体管"，只不过现在是用EDA工具（Cadence Virtuoso）在屏幕上画。模拟版图工程师需要精心匹配晶体管对、考虑寄生效应、注意信号耦合——这些都是需要多年经验积累的技能。</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-flow-title fig-flow-desc" viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-flow-title">数字与模拟设计流程对比</title>
+                <desc id="fig-flow-desc">数字流程从 RTL 经综合、布局布线到签核，自动化程度高；模拟流程从原理图经前仿、版图、后仿到签核，手工参与多。</desc>
+                <rect width="720" height="230" rx="16" fill="#f6fbf7"/>
+                <text x="22" y="26" font-size="13" fill="#1e293b">数字（RTL-to-GDSII）：高度自动</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                        <rect x="22" y="36" width="74" height="38" rx="8"/><rect x="108" y="36" width="74" height="38" rx="8"/>
+                        <rect x="194" y="36" width="74" height="38" rx="8"/><rect x="280" y="36" width="74" height="38" rx="8"/>
+                        <rect x="366" y="36" width="74" height="38" rx="8"/><rect x="452" y="36" width="74" height="38" rx="8"/>
+                        <rect x="538" y="36" width="74" height="38" rx="8"/><rect x="624" y="36" width="74" height="38" rx="8"/>
+                    </g>
+                    <text x="59" y="60">RTL</text><text x="145" y="60">综合</text><text x="231" y="60">DFT</text><text x="317" y="60">布局</text>
+                    <text x="403" y="60">CTS</text><text x="489" y="60">布线</text><text x="575" y="60">提取</text><text x="661" y="60">签核</text>
+                </g>
+                <text x="22" y="120" font-size="13" fill="#1e293b">模拟（Schematic-to-Layout）：手工为主</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#fde9c8" stroke="#e0a94a" stroke-width="2">
+                        <rect x="22" y="130" width="96" height="38" rx="8"/><rect x="138" y="130" width="96" height="38" rx="8"/>
+                        <rect x="254" y="130" width="96" height="38" rx="8"/><rect x="370" y="130" width="96" height="38" rx="8"/>
+                        <rect x="486" y="130" width="96" height="38" rx="8"/><rect x="602" y="130" width="96" height="38" rx="8"/>
+                    </g>
+                    <text x="70" y="154">原理图</text><text x="186" y="154">前仿</text><text x="302" y="154">版图</text>
+                    <text x="418" y="154">后仿</text><text x="534" y="154">DRC/LVS</text><text x="650" y="154">签核</text>
+                </g>
+                <text x="22" y="205" font-size="12" fill="#475569">步数仅为示意，实际流程的环节与命名因公司、工具链而异。</text>
+            </svg>
+            <figcaption>数字与模拟流程对比：数字流程自动化程度高、环节多但批量；模拟流程手工参与多、迭代依赖经验。流程步数为教学示意。</figcaption>
+        </figure>
+
         <h4>混合信号设计的挑战</h4>
 
         <p>混合信号（Mixed-Signal）设计是数字和模拟的结合——比如ADC/DAC、PLL、SerDes。它面临独有的挑战：</p>
@@ -175,7 +306,7 @@
             <strong>一个混合信号设计的"血的教训"：</strong>2017年我参与的一个28nm物联网SoC芯片，内置了一颗12位SAR ADC。在RTL仿真和数字后仿真中，一切都完美无缺。流片回来后，ADC的信噪比（SNR）比设计值低了约6dB——整整1个有效位（ENOB）的损失。花了两个月时间定位，最终原因：ADC的电源域和数字核心的电源域虽然在版图上做了物理分割，但是封装基板（substrate）上的电源分配网络（PDN）没有做充分的隔离——数字核心在时钟上升沿瞬间抽取大电流时，电源毛刺通过封装基板耦合到了ADC的模拟电源上。更糟糕的是，这个毛刺的频率恰好落在ADC的采样带宽内。最终修复方案是需要改封装——额外花费了约50万美元。教训是：混合信号设计不能只看芯片本身的版图，必须把封装和PCB的电源完整性作为一个整体来考虑。你在芯片内部做得再干净，封装上电源耦合一下就全毁了。
         </div>
 
-        <h3>7.5 敏捷开发与开源硬件</h3>
+        <h2>7.5 敏捷开发与开源硬件</h2>
 
         <p>传统VLSI设计流程有一个饱受诟病的问题：太慢了。一颗芯片从Spec到Tape-out通常需要18-36个月。相比之下，软件行业的敏捷开发可以在几天或几周内完成一个迭代周期。越来越多的芯片设计者开始思考：<strong>能不能把敏捷开发理念引入硬件设计？</strong></p>
 
@@ -249,7 +380,7 @@ object AdderMain extends App {
             <strong>"一生一芯"计划的传奇：</strong>在中国，中国科学院计算技术研究所发起的"一生一芯"计划（始于2019年）创造了一个奇迹——目标是让计算机专业的学生在大学期间就能设计并流片自己的RISC-V处理器芯片。该项目使用开源工具链（Verilator、OpenROAD、Yosys）和开源PDK，学生只需一台笔记本电脑就能完成从RTL设计到GDSII的完整流程。到2025年，该计划已经让超过30所大学的数百名学生成功流片了自己的RISC-V芯片，最低成本不到一万元人民币（通过MPW拼板方式）。这意味着芯片设计不再是"贵族运动"——一个认真的大三学生，花一个学期，就可以做出属于自己的真实芯片。这放在十年前是难以想象的。
         </div>
 
-        <h3>7.6 本章小结</h3>
+        <h2>7.6 本章小结</h2>
 
         <p>这一章我们从方法论的角度重新审视了芯片设计：理解了抽象层级如何帮助我们管理复杂度，掌握了自顶向下和自底向上两种设计范式的场景与优劣，学习了Y-Chart模型这个统一描述设计空间的理论工具，区分了数字、模拟和混合信号流程的差异，最后展望了敏捷硬件开发和开源硬件运动带来的变革。</p>
 
@@ -262,7 +393,7 @@ object AdderMain extends App {
             <a href="index.html">📖 返回目录</a>
             <a href="08.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第6章 芯片制造工艺</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,20 +52,51 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第6章 芯片制造工艺</h2>
+        <h1>第6章 芯片制造工艺</h1>
 
         <p>大家好，我是你们的讲师。前面几章我们学了大量的设计知识——从晶体管原理到Verilog代码。但在芯片的世界里，<strong>设计和制造是硬币的两面</strong>。你写得再好的RTL代码，最终都需要在晶圆厂（Fab）里变成真实的硅片。不懂制造工艺的设计师，就像不懂印刷的作家——你可能写出伟大的作品，但你不知道它最终是怎么出现在纸上的。</p>
 
         <p>更实际的一点是：制造工艺直接决定了你的芯片能达到什么频率、多少功耗、多大面积以及——最重要的——<strong>多少钱一颗</strong>。了解工艺，是做出正确设计决策的前提。</p>
 
-        <h3>6.1 晶圆制备</h3>
+        <h2>6.1 晶圆制备</h2>
 
         <h4>从沙子到单晶硅</h4>
 
         <p>芯片的起点是<strong>沙子</strong>——准确地说，是二氧化硅（SiO₂）。通过碳热还原反应，石英砂被还原为冶金级硅（纯度约98%），再通过西门子法提纯为电子级多晶硅（纯度99.9999999%，即"9个9"）。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-wafer-title fig-wafer-desc" viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-wafer-title">从石英砂到晶圆的四个制备阶段</title>
+                <desc id="fig-wafer-desc">石英砂经碳热还原与西门子法提纯得到多晶硅，再由直拉法生长单晶硅锭，最后切割抛光成晶圆。</desc>
+                <rect width="720" height="190" rx="16" fill="#f6fbf7"/>
+                <g font-size="15" text-anchor="middle" fill="#1e293b">
+                    <circle cx="70" cy="72" r="40" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                    <text x="70" y="78">石英砂</text>
+                    <text x="70" y="146" font-size="13" fill="#475569">SiO₂</text>
+                    <rect x="175" y="34" width="90" height="76" rx="10" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                    <text x="220" y="68">多晶硅</text>
+                    <text x="220" y="90" fill="#475569">9N 纯度</text>
+                    <text x="220" y="146" font-size="13" fill="#475569">提纯</text>
+                    <rect x="332" y="26" width="32" height="92" rx="8" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                    <text x="398" y="68">单晶硅锭</text>
+                    <text x="398" y="90" fill="#475569">直拉法 CZ</text>
+                    <text x="398" y="146" font-size="13" fill="#475569">引晶提拉</text>
+                    <ellipse cx="600" cy="72" rx="50" ry="30" fill="#e7dcff" stroke="#8a6ee0" stroke-width="2"/>
+                    <text x="600" y="78">晶圆</text>
+                    <text x="600" y="146" font-size="13" fill="#475569">切割抛光</text>
+                    <g stroke="#147f80" stroke-width="3" fill="none">
+                        <path d="M112 72 h55"/><path d="M267 72 h55"/><path d="M450 72 h90"/>
+                    </g>
+                    <g fill="#147f80">
+                        <path d="M167 66 l12 6 -12 6z"/><path d="M322 66 l12 6 -12 6z"/><path d="M540 66 l12 6 -12 6z"/>
+                    </g>
+                </g>
+            </svg>
+            <figcaption>硅片制备的四个阶段：石英砂提纯为多晶硅，直拉法（CZ 法）生长单晶硅锭，再切割、研磨、抛光成晶圆。图中比例与尺寸仅为示意，不代表实际晶圆尺寸。</figcaption>
+        </figure>
 
         <p>把多晶硅变成单晶硅的主流方法是<strong>直拉法</strong>（Czochralski Method, CZ法）：</p>
         <ul>
@@ -72,9 +114,48 @@
 
         <p><strong>外延生长</strong>（Epitaxial Growth）：在抛光后的晶圆表面生长一层高质量的薄单晶硅层，通常在高掺杂的衬底上生长轻掺杂的外延层。这样可以提高闩锁效应（latch-up）抗性，同时保持沟道区的低掺杂浓度。</p>
 
-        <h3>6.2 光刻技术</h3>
+        <h2>6.2 光刻技术</h2>
 
         <p>光刻（Photolithography）是芯片制造中最关键的步骤——它相当于"集成电路的印刷术"，把设计版图上的图形转移到晶圆表面。芯片的工艺节点（如7nm、5nm、3nm）实际上指的就是光刻能达到的最小线宽。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-litho-title fig-litho-desc" viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-litho-title">光刻的基本循环步骤</title>
+                <desc id="fig-litho-desc">晶圆依次经过涂胶、曝光、显影、刻蚀或离子注入、去胶五步，重复循环完成一层图形转移。</desc>
+                <rect width="700" height="150" rx="16" fill="#f6fbf7"/>
+                <g font-size="14" text-anchor="middle" fill="#1e293b">
+                    <g>
+                        <rect x="12" y="34" width="112" height="60" rx="10" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                        <text x="68" y="60">涂光刻胶</text><text x="68" y="80" font-size="12" fill="#475569">旋转涂覆</text>
+                    </g>
+                    <g>
+                        <rect x="146" y="34" width="112" height="60" rx="10" fill="#fde9c8" stroke="#e0a94a" stroke-width="2"/>
+                        <text x="202" y="60">曝光</text><text x="202" y="80" font-size="12" fill="#475569">掩模投影</text>
+                    </g>
+                    <g>
+                        <rect x="280" y="34" width="112" height="60" rx="10" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                        <text x="336" y="60">显影</text><text x="336" y="80" font-size="12" fill="#475569">溶解胶层</text>
+                    </g>
+                    <g>
+                        <rect x="414" y="34" width="130" height="60" rx="10" fill="#e7dcff" stroke="#8a6ee0" stroke-width="2"/>
+                        <text x="479" y="60">刻蚀 / 注入</text><text x="479" y="80" font-size="12" fill="#475569">以胶为掩模</text>
+                    </g>
+                    <g>
+                        <rect x="566" y="34" width="112" height="60" rx="10" fill="#ffd9d9" stroke="#d96a6a" stroke-width="2"/>
+                        <text x="622" y="60">去胶</text><text x="622" y="80" font-size="12" fill="#475569">完成一层</text>
+                    </g>
+                    <g stroke="#147f80" stroke-width="3" fill="none">
+                        <path d="M126 64 h16"/><path d="M260 64 h16"/><path d="M394 64 h16"/><path d="M546 64 h16"/>
+                    </g>
+                    <g fill="#147f80">
+                        <path d="M142 58 l10 6 -10 6z"/><path d="M276 58 l10 6 -10 6z"/><path d="M410 58 l10 6 -10 6z"/><path d="M562 58 l10 6 -10 6z"/>
+                    </g>
+                    <path d="M622 108 q-300 34 -554 0" fill="none" stroke="#147f80" stroke-width="2" stroke-dasharray="6 5"/>
+                    <text x="345" y="140" font-size="12" fill="#475569">先进芯片需重复该循环 60–80 层</text>
+                </g>
+            </svg>
+            <figcaption>一次光刻循环：涂胶 → 曝光 → 显影 → 刻蚀或离子注入 → 去胶；先进芯片需重复数十层。图中的层数与尺寸为示意。</figcaption>
+        </figure>
 
         <h4>基本流程</h4>
 
@@ -87,6 +168,40 @@
         </ol>
 
         <p>一颗先进芯片需要经过60-80层光刻——每一层都需要重复这个流程。这也是为什么芯片制造周期长达3-4个月。</p>
+
+        <p>光学光刻能分辨的最小特征尺寸（Critical Dimension, CD）可由下面的经验公式近似：</p>
+
+        <div class="math-equation" role="group" aria-label="光学光刻分辨率公式">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="光学光刻分辨率公式，可横向滚动">
+                <math display="block" aria-label="临界尺寸 CD 等于 k1 乘以波长 λ 除以数值孔径 NA">
+                    <mrow><mtext>CD</mtext><mo>=</mo><mfrac><mrow><msub><mi>k</mi><mn>1</mn></msub><mi>λ</mi></mrow><mtext>NA</mtext></mfrac></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>其中 λ 为曝光波长，NA 为投影镜头的数值孔径，k₁ 是与工艺与分辨率增强技术相关的系数（理想极限约 0.25，量产实际值通常更高）。要做出更小的线宽，可以有三种思路：缩短波长（193nm → 13.5nm EUV）、提高数值孔径（浸没式光刻把 NA 从约 0.9 提升到 1.35）、或降低 k₁（通过相移掩模、离轴照明等技术）。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：估算光学光刻最小线宽</strong>（输入为教学示意值，不绑定具体工艺）</p>
+            <label>波长 λ (nm)：<input type="number" id="cd-lambda" value="193" min="1" step="1" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">数值孔径 NA：<input type="number" id="cd-na" value="1.35" min="0.1" max="1.5" step="0.05" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">k₁：<input type="number" id="cd-k1" value="0.3" min="0.25" max="1" step="0.05" style="width:6rem;"></label>
+            <p><button type="button" id="cd-calc">计算 CD</button> <output id="cd-out" aria-live="polite">CD = 读取中…（点击计算）</output></p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('cd-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var l = parseFloat(document.getElementById('cd-lambda').value) || 0;
+            var na = parseFloat(document.getElementById('cd-na').value) || 0;
+            var k = parseFloat(document.getElementById('cd-k1').value) || 0;
+            var out = document.getElementById('cd-out');
+            if(na <= 0){ out.textContent = 'NA 需大于 0'; return; }
+            out.textContent = 'CD ≈ ' + (k * l / na).toFixed(1) + ' nm';
+          });
+        })();
+        </script>
 
         <h4>EUV光刻</h4>
 
@@ -108,7 +223,7 @@
             <li><strong>SAQP</strong>（Self-Aligned Quadruple Patterning）：两次SADP叠加，实现四倍密度——这是7nm节点在没有EUV时的工艺实现方案。</li>
         </ul>
 
-        <h3>6.3 刻蚀与掺杂</h3>
+        <h2>6.3 刻蚀与掺杂</h2>
 
         <h4>刻蚀</h4>
 
@@ -126,7 +241,7 @@
 
         <p><strong>退火</strong>技术也经历了从炉管退火到RTP（Rapid Thermal Processing）再到尖峰退火（Spike Anneal）的演进，目标是"把晶格修复好但不要让掺杂原子扩散太多"——低温短时间是趋势。</p>
 
-        <h3>6.4 薄膜与互连</h3>
+        <h2>6.4 薄膜与互连</h2>
 
         <p>芯片不是只有晶体管——它还需要把晶体管连接起来。随着工艺进步，互连（interconnect）的延迟和功耗占比越来越大，在先进节点上互连甚至已经主导了芯片的整体性能。</p>
 
@@ -168,9 +283,43 @@
 
         <p>随着互连线间距缩小，线间电容增大（RC延迟增大），于是引入了<strong>低k介电材料</strong>（low-k dielectric）：从传统的SiO₂（k=3.9）到SiOF（k=3.5），再到SiCOH（k=2.7），再到多孔低k材料（k=2.2-2.5）。同时，为了防止铜扩散到低k介质中，需要在铜和介质之间沉积<strong>阻挡层</strong>（barrier layer，如Ta/TaN，厚度仅1-2nm）。</p>
 
-        <h3>6.5 工艺节点演进</h3>
+        <p>互连的 RC 延迟可以用下面的模型估算（平行板近似，已作简化）：</p>
+
+        <div class="math-equation" role="group" aria-label="互连 RC 延迟模型">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="互连 RC 延迟模型，可横向滚动">
+                <math display="block" aria-label="电阻 R 等于 ρL 除以 W H，电容 C 等于 εLW 除以 t ox，RC 延迟等于 R 乘 C">
+                    <mrow><mi>R</mi><mo>=</mo><mfrac><mrow><mi>ρ</mi><mi>L</mi></mrow><mrow><mi>W</mi><mi>H</mi></mrow></mfrac><mo>,</mo><mspace width="0.6em"/><mi>C</mi><mo>=</mo><mfrac><mrow><mi>ε</mi><mi>L</mi><mi>W</mi></mrow><msub><mi>t</mi><mtext>ox</mtext></msub></mfrac><mo>,</mo><mspace width="0.6em"/><msub><mi>τ</mi><mtext>RC</mtext></msub><mo>=</mo><mi>R</mi><mi>C</mi></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>其中 R 为导线电阻（ρ 为电阻率，L、W、H 为长度、宽度、厚度），C 为对地电容（ε 为介电常数，t<sub>ox</sub> 为介质厚度）。降低 τ<sub>RC</sub> 的直接手段就是：用电阻率更低的铜（ρ）和介电常数更低的低k材料（ε）。</p>
+
+        <h2>6.5 工艺节点演进</h2>
 
         <p>从1990年代的微米级到今天的纳米级，工艺节点的演进是半导体行业最波澜壮阔的故事之一。下面这张表总结了关键里程碑：</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-node-title fig-node-desc" viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-node-title">工艺节点与关键创新时间轴</title>
+                <desc id="fig-node-desc">从 180nm 到 3nm 的工艺演进时间轴，标注了铜互连、HKMG、FinFET、EUV 与 GAA 等关键创新。</desc>
+                <rect width="720" height="180" rx="16" fill="#f6fbf7"/>
+                <line x1="40" y1="100" x2="688" y2="100" stroke="#147f80" stroke-width="3"/>
+                <g font-size="13" text-anchor="middle" fill="#1e293b">
+                    <g><circle cx="70" cy="100" r="7" fill="#e0a94a"/><text x="70" y="132">180nm</text><text x="70" y="150" font-size="11" fill="#475569">铜互连</text></g>
+                    <g><circle cx="185" cy="100" r="7" fill="#6aa9e0"/><text x="185" y="132">90nm</text><text x="185" y="150" font-size="11" fill="#475569">应变硅</text></g>
+                    <g><circle cx="300" cy="100" r="7" fill="#5a9e6b"/><text x="300" y="132">45nm</text><text x="300" y="150" font-size="11" fill="#475569">HKMG</text></g>
+                    <g><circle cx="415" cy="100" r="7" fill="#8a6ee0"/><text x="415" y="132">22nm</text><text x="415" y="150" font-size="11" fill="#475569">FinFET</text></g>
+                    <g><circle cx="530" cy="100" r="7" fill="#d96a6a"/><text x="530" y="132">7nm</text><text x="530" y="150" font-size="11" fill="#475569">EUV 导入</text></g>
+                    <g><circle cx="645" cy="100" r="7" fill="#147f80"/><text x="645" y="132">3nm</text><text x="645" y="150" font-size="11" fill="#475569">GAA 商用</text></g>
+                </g>
+                <g font-size="12" fill="#475569">
+                    <text x="40" y="46">结构革命：平面 → 三维鳍式 → 环绕栅</text>
+                    <text x="40" y="66">材料革命：多晶硅/SiO₂ → 金属栅/高k</text>
+                </g>
+            </svg>
+            <figcaption>工艺节点演进时间轴：材料（HKMG）与结构（FinFET、GAA）的两次革命交替推动节点前进。节点名称与量产年份的对应关系见下表。</figcaption>
+        </figure>
 
         <table>
             <thead>
@@ -287,7 +436,7 @@
             <strong>关于SMIC 7nm的突破：</strong>中芯国际（SMIC）在无法获得EUV光刻机的情况下，通过多重图形曝光技术（SAQP + LELE的组合）在193nm ArF浸没式光刻机上实现了7nm级别的晶体管——这不是"改名"的7nm，而是真正的7nm，等效于TSMC的N7。为了做到这一点，SMIC的工艺团队付出了巨大的努力。具体来说，关键层的图形化需要多次光刻-刻蚀循环，套刻精度控制在纳米级，良率控制极其困难。虽然成本高（多层光刻的周期拉长、良率偏低），但在2020-2023年的出口管制环境下，这一成就是中国半导体制造业最重要的里程碑之一。它证明了：在没有最先进设备的情况下，卓越的工艺工程能力可以部分弥补装备的差距。
         </div>
 
-        <h3>6.6 本章小结</h3>
+        <h2>6.6 本章小结</h2>
 
         <p>这一章我们走完了芯片制造的完整旅程：从沙子中提取纯硅并拉成单晶锭，切成晶圆，经过几十层光刻把设计图形转移到硅片上，用刻蚀和离子注入来形成晶体管和互连。我们追溯了工艺节点从180nm到3nm的演进历程，看到了HKMG、FinFET、EUV、GAA这些里程碑式的技术突破。</p>
 
@@ -300,7 +449,7 @@
             <a href="index.html">📖 返回目录</a>
             <a href="07.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

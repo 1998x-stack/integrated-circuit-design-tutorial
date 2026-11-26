@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第23章 先进封装技术 | 集成电路·从入门到精通</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第23章 先进封装技术</h2>
+        <h1>第23章 先进封装技术</h1>
 
         <p>大家好，我是你们的讲师。如果你问一个芯片设计工程师"为什么需要学封装"，十年前的回答可能是"封装就是给芯片穿个外壳，保护它不受潮气侵蚀"。但在2025年的今天，这个回答已经完全过时了。<strong>封装，正在从"芯片的保护壳"转变为"性能的决定者"。</strong></p>
 
         <p>让我给你一个非常直观的例子：NVIDIA的Blackwell B200 GPU是2080亿晶体管的怪兽级芯片，但它并不是一颗单一的"大芯片"——它实际上是两颗die通过高速桥接封装在一起，外加六个HBM3e内存堆叠在同一封装基板上。如果回到十年前，这样的系统需要在一整块主板上通过PCB走线互联，信号延迟和功耗至少是现在的五到十倍。黑魔法就在封装里。这一章，我们就来揭开这个黑魔法。</p>
 
-        <h3>23.1 封装技术演进</h3>
+        <h2>23.1 封装技术演进</h2>
 
         <p>封装技术的发展史，本质上是一部"连接密度不断提升"的历史。让我带你快速过一遍这条技术路径。</p>
 
@@ -64,7 +75,36 @@
 
         <p>封装技术已经从"你给芯片做个外壳"演变成了"你决定芯片性能的上限"。在先进制程越来越昂贵的今天，先进封装是绕过光刻限制、延续性能增长的半导体制胜法宝。</p>
 
-        <h3>23.2 2.5D集成</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-pkg-title fig-pkg-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pkg-title">封装技术的四个演进阶段</title>
+                <desc id="fig-pkg-desc">从边缘引线键合、面阵倒装焊、晶圆级扇出，到 2.5D/3D 集成的截面示意。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <g stroke="#8aa0ad" stroke-width="2" fill="#e6e6f0">
+                    <rect x="40" y="126" width="110" height="28" rx="4"/><rect x="210" y="126" width="110" height="28" rx="4"/><rect x="380" y="134" width="110" height="24" rx="4"/><rect x="548" y="132" width="112" height="24" rx="4"/>
+                </g>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="72" y="86" width="46" height="40" rx="4"/><rect x="242" y="78" width="46" height="48" rx="4"/>
+                    <rect x="404" y="84" width="44" height="50" rx="4"/>
+                    <rect x="556" y="88" width="42" height="44" rx="4"/><rect x="606" y="88" width="42" height="44" rx="4"/><rect x="556" y="56" width="42" height="32" rx="4"/>
+                </g>
+                <g stroke="#e0a94a" stroke-width="2" fill="none">
+                    <path d="M80 86 q-14 -28 -30 -14" /><path d="M110 86 q14 -28 30 -14"/>
+                </g>
+                <g fill="#e0a94a">
+                    <rect x="252" y="126" width="8" height="8"/><rect x="266" y="126" width="8" height="8"/><rect x="280" y="126" width="8" height="8"/>
+                </g>
+                <path d="M380 122 h110" stroke="#5a9e6b" stroke-width="3"/>
+                <text x="95" y="176" font-size="12" text-anchor="middle" fill="#1e293b">引线键合</text>
+                <text x="265" y="176" font-size="12" text-anchor="middle" fill="#1e293b">倒装焊</text>
+                <text x="435" y="176" font-size="12" text-anchor="middle" fill="#1e293b">FOWLP 扇出</text>
+                <text x="604" y="176" font-size="12" text-anchor="middle" fill="#1e293b">2.5D / 3D 集成</text>
+                <text x="20" y="24" font-size="12" fill="#475569">连接位置：边缘 → 面阵 → 扇出 → 中介层/垂直堆叠</text>
+            </svg>
+            <figcaption>封装演进：引线键合（边缘）、倒装焊（面阵）、FOWLP（扇出）、2.5D/3D（中介层与垂直堆叠），连接密度与带宽密度逐步提升。截面比例与层数为示意。</figcaption>
+        </figure>
+
+        <h2>23.2 2.5D集成</h2>
 
         <p>2.5D集成是目前高性能计算芯片中最主流的封装方案。它的核心理念是：<strong>在二维平面上并排放置多个die，通过一个高密度的"中间层"（interposer）实现die之间的超高带宽互联。</strong></p>
 
@@ -74,13 +114,40 @@
 
         <p><strong>EMIB（Embedded Multi-die Interconnect Bridge）：</strong>Intel没有选择硅中介层的路线。他们认为硅中介层的面积成本太高——即使die只需要一小块互联区域，你也必须制造一块完整的硅片作为中介层。Intel的解决方案EMIB是在有机基板中嵌入一块微小的硅桥片（silicon bridge），只有die间需要互联的区域才有硅桥。这样既实现了高密度互联，又避免了整个硅中介层的巨大成本。从Sapphire Rapids到Ponte Vecchio，Intel一直在迭代EMIB技术。</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-cowos-title fig-cowos-desc" viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-cowos-title">CoWoS 与 EMIB 截面对比</title>
+                <desc id="fig-cowos-desc">CoWoS 用整片硅中介层承载 GPU 与 HBM，EMIB 只在 die 间嵌入局部硅桥。</desc>
+                <rect width="680" height="210" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">CoWoS：整片硅中介层</text>
+                <g stroke="#8aa0ad" stroke-width="2" fill="#e6e6f0"><rect x="30" y="158" width="280" height="34" rx="4"/></g>
+                <rect x="50" y="120" width="240" height="38" rx="4" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="60" y="80" width="100" height="40" rx="4"/><rect x="176" y="80" width="48" height="40" rx="4"/><rect x="234" y="80" width="48" height="40" rx="4"/>
+                </g>
+                <g stroke="#5a9e6b" stroke-width="2"><path d="M90 120 v38"/><path d="M130 120 v38"/><path d="M200 120 v38"/><path d="M258 120 v38"/></g>
+                <text x="110" y="106" font-size="11" text-anchor="middle" fill="#1e293b">GPU</text>
+                <text x="200" y="106" font-size="11" text-anchor="middle" fill="#1e293b">HBM</text><text x="258" y="106" font-size="11" text-anchor="middle" fill="#1e293b">HBM</text>
+                <text x="170" y="150" font-size="11" text-anchor="middle" fill="#475569">硅中介层 + TSV</text>
+                <text x="170" y="182" font-size="11" text-anchor="middle" fill="#475569">封装基板</text>
+                <text x="350" y="24" font-size="12" fill="#1e293b">EMIB：局部硅桥</text>
+                <g stroke="#8aa0ad" stroke-width="2" fill="#e6e6f0"><rect x="360" y="158" width="290" height="34" rx="4"/></g>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"><rect x="380" y="108" width="110" height="50" rx="4"/><rect x="520" y="108" width="110" height="50" rx="4"/></g>
+                <g fill="#8a6ee0"><rect x="430" y="158" width="80" height="12" rx="3"/><rect x="540" y="158" width="80" height="12" rx="3"/></g>
+                <g fill="#e0a94a"><rect x="400" y="150" width="10" height="8"/><rect x="460" y="150" width="10" height="8"/><rect x="540" y="150" width="10" height="8"/><rect x="600" y="150" width="10" height="8"/></g>
+                <text x="435" y="136" font-size="11" text-anchor="middle" fill="#1e293b">计算 die</text><text x="575" y="136" font-size="11" text-anchor="middle" fill="#1e293b">I/O die</text>
+                <text x="505" y="182" font-size="11" text-anchor="middle" fill="#475569">有机基板（内嵌硅桥）</text>
+            </svg>
+            <figcaption>CoWoS 与 EMIB 截面：CoWoS 用整片硅中介层做高密度互联，EMIB 只在 die 间嵌入局部硅桥以降低成本。层数与尺寸为示意。</figcaption>
+        </figure>
+
         <div class="highlight">
             <strong>一个有意思的比较：</strong>CoWoS和EMIB谁更好？没有标准答案。CoWoS的互联密度更高、信号完整性更好，但成本也更高、制造周期更长。EMIB更经济，但有源die（active die）和无源桥（passive bridge）之间的对准精度要求极高，良率管理挑战很大。在2025年的市场格局中，TSMC的CoWoS-S（硅中介层）和CoWoS-L（局部硅桥互连，类似EMIB）都在大规模量产——你会发现技术之间其实在互相借鉴。
         </div>
 
         <p><strong>有机中介层和RDL中介层：</strong>除了硅中介层，行业也在探索用有机材料或RDL（Re-Distribution Layer）层来构建中介层。有机中介层的成本更低，但线宽/线距做不到硅中介层的精度。RDL中介层则利用晶圆级封装中的再分布层来实现类似功能，是FOWLP技术的延伸方向。这些方案在中低端市场中具有成本优势。</p>
 
-        <h3>23.3 3D集成与混合键合</h3>
+        <h2>23.3 3D集成与混合键合</h2>
 
         <p>2.5D集成已经令人惊叹，但行业永不停歇——下一步是真正的3D堆叠。与2.5D不同，3D集成中die是<strong>垂直堆叠</strong>的，而非并排放置。这意味着连接密度、带宽密度和面积效率可以达到前所未有的高度。</p>
 
@@ -91,6 +158,29 @@
         <p>这就是混合键合（Hybrid Bonding / Cu-Cu Direct Bonding）登场的时刻。混合键合不使用焊料，而是直接在两个die的铜焊盘之间形成金属键合——在室温下用等离子体激活铜表面，然后施加压力，让两边的铜原子互相扩散形成永久性连接。混合键合的间距可以做到10&#x00B5;m以下，甚至朝着1&#x00B5;m的目标前进。这就是为什么HBM4（预计2026年量产）将采用混合键合来替代HBM3中的microbump，将带宽再次提高数倍。</p>
 
         <p><strong>Face-to-Face vs. Face-to-Back：</strong>3D堆叠有两种基本方向。Face-to-Back（F2B）是传统的堆叠方式——一颗die的正面朝上，另一颗die的正面朝下用TSV和microbump连接；而Face-to-Face（F2F）则是两枚die的正面相对，通过最短的路径直接互联。F2F的连接密度可以远高于F2B，因为TSV不再需要贯穿整个硅片——只要穿透几微米的BEOL层就行了。Sony的图像传感器是F2F混合键合的经典案例：像素阵列die和逻辑处理die面对面键合，实现了极小的像素尺寸和极高的读出速度。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-f2-title fig-f2-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-f2-title">F2B 与 F2F 堆叠方式对比</title>
+                <desc id="fig-f2-desc">F2B 用 TSV 穿透整片晶圆与微凸点连接，F2F 让两枚 die 的正面相对靠混合键合直接互联。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">F2B：TSV 穿透 + 微凸点</text>
+                <rect x="50" y="58" width="220" height="42" rx="4" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                <rect x="50" y="128" width="220" height="42" rx="4" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <g fill="#e0a94a"><rect x="70" y="116" width="12" height="12" rx="2"/><rect x="130" y="116" width="12" height="12" rx="2"/><rect x="190" y="116" width="12" height="12" rx="2"/><rect x="245" y="116" width="12" height="12" rx="2"/></g>
+                <g stroke="#5a9e6b" stroke-width="2"><path d="M76 128 v42"/><path d="M196 128 v42"/></g>
+                <text x="160" y="84" font-size="11" text-anchor="middle" fill="#1e293b">上 die（正面朝上）</text>
+                <text x="160" y="154" font-size="11" text-anchor="middle" fill="#1e293b">下 die + TSV</text>
+                <text x="350" y="24" font-size="12" fill="#1e293b">F2F：混合键合（Cu-Cu）</text>
+                <rect x="380" y="56" width="230" height="46" rx="4" fill="#d9ecff" stroke="#6aa9e0" stroke-width="2"/>
+                <rect x="380" y="128" width="230" height="46" rx="4" fill="#e7dcff" stroke="#8a6ee0" stroke-width="2"/>
+                <g fill="#d96a6a"><rect x="400" y="104" width="14" height="20" rx="2"/><rect x="450" y="104" width="14" height="20" rx="2"/><rect x="500" y="104" width="14" height="20" rx="2"/><rect x="550" y="104" width="14" height="20" rx="2"/></g>
+                <text x="495" y="84" font-size="11" text-anchor="middle" fill="#1e293b">逻辑 die（正面朝下）</text>
+                <text x="495" y="154" font-size="11" text-anchor="middle" fill="#1e293b">像素阵列 die（正面朝上）</text>
+                <text x="495" y="192" font-size="11" text-anchor="middle" fill="#475569">间距可做到 10 µm 以下</text>
+            </svg>
+            <figcaption>F2B（TSV 穿透 + 微凸点）与 F2F（正面相对的混合键合）：F2F 的连接路径更短、密度更高。层厚、间距与键合点为示意。</figcaption>
+        </figure>
 
         <p><strong>热挑战：</strong>3D堆叠最头疼的问题是散热。想象一下：你把两颗功耗各100W的die堆在一起，中间只隔了几十微米的硅——热量在垂直方向上的传导路径极其有限。局部热点（hot spot）会导致性能下降甚至可靠性问题。AMD的3D V-Cache方案中，带有L3缓存的die被堆叠在CPU die之上——但缓存die的功耗很小，所以热问题不严重。而如果你要做的是3D堆叠CPU+CPU或GPU+GPU，热管理就会变得极其棘手。</p>
 
@@ -161,9 +251,30 @@
             </tbody>
         </table>
 
-        <h3>23.4 Chiplet标准与生态</h3>
+        <h2>23.4 Chiplet标准与生态</h2>
 
         <p>Chiplet（小芯片）是目前半导体行业最热的词汇之一。它的理念很简单：不再尝试把整个SoC集成到一颗巨大的die上，而是把SoC拆分成多个较小的chiplet，用先进封装把它们拼接在一起。为什么这么做？因为大芯片的良率太低——一颗800mm&#x00B2;的超级大芯片，即使工艺良率是99%/cm&#x00B2;，整颗芯片的良率也会低到无法接受。但如果切成四颗200mm&#x00B2;的小芯片，每颗的良率就高得多，坏了哪一颗换哪一颗就行，整体成本反而更低。</p>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：良率估算（泊松模型）</strong>（输入为教学示意值）</p>
+            <label>芯片面积 (mm²)：<input type="number" id="yld-area" value="800" min="1" step="10" style="width:6rem;"></label>
+            <label style="margin-left:1rem;">缺陷密度 (defects/cm²)：<input type="number" id="yld-def" value="0.1" min="0" step="0.01" style="width:6rem;"></label>
+            <p><button type="button" id="yld-calc">估算良率</button> <output id="yld-out" aria-live="polite">良率 ≈ — %（点击计算）</output></p>
+            <p style="margin-bottom:0;font-size:0.9rem;color:#475569;">泊松模型 Y = e^{-A·D}（A 单位 cm²），仅用于对比不同面积量级的良率趋势，不代表真实晶圆厂良率。</p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('yld-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var area = parseFloat(document.getElementById('yld-area').value) || 0;
+            var def = parseFloat(document.getElementById('yld-def').value) || 0;
+            var out = document.getElementById('yld-out');
+            var y = Math.exp(-(area / 100) * def) * 100;
+            out.textContent = '良率 ≈ ' + y.toFixed(1) + ' %（面积 ' + area + ' mm²，缺陷密度 ' + def + '/cm²）';
+          });
+        })();
+        </script>
 
         <p>Chiplet理念落地的关键挑战是：<strong>不同chiplet之间怎么通信？</strong>需要一个开放、标准化的die-to-die接口协议。下面我们介绍几个最重要的标准。</p>
 
@@ -199,11 +310,23 @@ UCIe 2.0 新增特性（2024）:
             <strong>Chiplet的深远意义：</strong>Chiplet不止是技术方案，它还正在改变芯片的商业模式。想象一个"chiplet超市"的场景——你可以在市场上买到别人做好的CPU chiplet、GPU chiplet、内存控制器chiplet、AI加速chiplet，然后像搭积木一样拼出自己的SoC。目前Google、Microsoft的某些数据中心芯片已经在走这条路线。如果这个生态成熟起来，芯片设计将从"画一座摩天大楼"变成"拼一套乐高"。
         </div>
 
-        <h3>23.5 功率与热管理</h3>
+        <h2>23.5 功率与热管理</h2>
 
         <p>先进封装在提升性能的同时，也带来了严峻的散热挑战。无论是2.5D还是3D封装，die之间的热耦合效应都非常严重——一颗die的发热会直接通过硅中介层或TSV传导到相邻die。如果不妥善处理温度问题，芯片的性能和可靠性都会遭受致命打击。</p>
 
         <p><strong>热界面材料（TIM）与均热盖：</strong>在传统封装中，芯片顶部涂覆一层TIM（通常是含银的导热硅脂），上面再覆盖一个金属均热盖（heat spreader/heat sink）。这个方案对单die系统是有效的——但对2.5D封装来说，问题变得更复杂：多颗die的高度可能不一致，TIM的厚度就很难控制，太厚了导热差，太薄了接触不好。CoWoS封装中常用的是"TIM1 + 集成均热盖（IHS）"的方案，但工程师需要精确计算每颗die的Z高度公差。</p>
+
+        <p>结温可以用热阻模型估算：</p>
+
+        <div class="math-equation" role="group" aria-label="结温热阻模型">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="结温热阻模型，可横向滚动">
+                <math display="block" aria-label="结温 T j 等于环境温度 T a 加功耗 P 乘热阻 R th">
+                    <mrow><msub><mi>T</mi><mtext>j</mtext></msub><mo>=</mo><msub><mi>T</mi><mtext>a</mtext></msub><mo>+</mo><mi>P</mi><mo>·</mo><msub><mi>R</mi><mtext>th</mtext></msub></mrow>
+                </math>
+            </div>
+        </div>
+
+        <p>其中 T<sub>j</sub> 为结温，T<sub>a</sub> 为环境温度，P 为功耗，R<sub>th</sub> 为从结到环境的等效热阻。堆叠层越多、界面越多，R<sub>th</sub> 越大；这也是 3D 集成比 2.5D 更难受热挑战的原因。</p>
 
         <p><strong>微流道冷却（Microfluidic Cooling）：</strong>对于极端功率密度的场景（例如3D堆叠的AI芯片，局部功率密度可能超过1kW/cm&#x00B2;），传统风冷已经无能为力。微流道冷却在芯片背面或封装基板内制造微小的冷却液通道，让冷却液（通常是去离子水或专用冷却剂）直接流经芯片附近带走热量。这个方案虽然散热效率极高，但引入了泵、管道、密封等系统级复杂度和可靠性风险。</p>
 
@@ -220,7 +343,7 @@ UCIe 2.0 新增特性（2024）:
             <a href="index.html">📖 返回目录</a>
             <a href="24.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

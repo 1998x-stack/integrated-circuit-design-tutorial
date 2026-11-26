@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第26章 τ定律与AI驱动设计 | 集成电路</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第26章 τ定律与AI驱动设计</h2>
+        <h1>第26章 τ定律与AI驱动设计</h1>
 
         <p>大家好，我是你们的讲师。在前面的章节中，我们已经走过了从晶体管原理到EDA工具链的完整旅程——你学会了设计数字电路、编写Verilog、做时序分析、跑物理设计。但有一个问题可能一直盘旋在你脑海中：<strong>这条路接下来往哪走？</strong>当台积电的3nm工艺良率还在挣扎、2nm的研发投入超过300亿美元、单颗先进制程芯片的流片成本突破数千万美元时，整个行业都在寻找下一个增长引擎。</p>
 
         <p>2026年，一个来自中国的概念正在引起全球关注——华为海思总裁何庭波在IEEE ISCAS 2026上提出的<strong>τ定律（Temporal Scaling Law）</strong>。与此同时，AI正在以前所未有的深度渗透到芯片设计的每一个环节，从RTL生成到布局布线，从验证到签核。这一章，我们就来深入探讨这两个"后摩尔时代"最重要的话题：τ定律究竟在说什么？AI Agent将如何改变芯片设计师的工作方式？</p>
 
-        <h3>26.1 摩尔定律的终点与新的开始</h3>
+        <h2>26.1 摩尔定律的终点与新的开始</h2>
 
         <p>在讨论未来之前，我们先诚实地面对一个现实：<strong>摩尔定律的经济学已经走不通了</strong>。</p>
 
@@ -64,7 +75,32 @@
 
         <p>面对这些挑战，芯片行业正在从"唯工艺论"转向多维创新。而τ定律，就是在这样的背景下应运而生的。</p>
 
-        <h3>26.2 τ定律详解</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-moore-title fig-moore-desc" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-moore-title">摩尔定律与 τ 定律的缩放方向对比</title>
+                <desc id="fig-moore-desc">左侧为横向缩小晶体管尺寸的几何缩放，右侧为在垂直与时间维度上叠加的时空缩放。</desc>
+                <rect width="680" height="200" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">摩尔定律：几何缩微（同一平面里变小）</text>
+                <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                    <rect x="40" y="60" width="120" height="60" rx="6"/><rect x="180" y="74" width="90" height="46" rx="6"/><rect x="290" y="84" width="66" height="36" rx="6"/>
+                </g>
+                <g stroke="#5a9e6b" stroke-width="2" marker-end="url(#arw4)"><path d="M166 90 h10"/><path d="M276 90 h10"/></g>
+                <defs><marker id="arw4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#5a9e6b"/></marker></defs>
+                <text x="205" y="160" font-size="11" text-anchor="middle" fill="#475569">掩模成本指数上升，边际收益递减</text>
+                <text x="380" y="24" font-size="12" fill="#1e293b">τ 定律：时间/垂直维度的缩微</text>
+                <g fill="#e7dcff" stroke="#8a6ee0" stroke-width="2">
+                    <rect x="400" y="80" width="80" height="26" rx="4"/><rect x="400" y="54" width="80" height="26" rx="4"/><rect x="400" y="28" width="80" height="26" rx="4"/>
+                </g>
+                <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"><rect x="510" y="40" width="70" height="66" rx="6"/><rect x="598" y="40" width="62" height="66" rx="6"/></g>
+                <text x="440" y="122" font-size="10" text-anchor="middle" fill="#475569">3D 堆叠</text>
+                <text x="545" y="80" font-size="10" text-anchor="middle" fill="#1e293b">Chiplet</text>
+                <text x="629" y="80" font-size="10" text-anchor="middle" fill="#1e293b">分时复用</text>
+                <text x="540" y="160" font-size="11" text-anchor="middle" fill="#475569">靠堆叠、拼装与分时提升单位面积产出</text>
+            </svg>
+            <figcaption>摩尔定律的几何缩微（左）与 τ 定律的时空缩微（右）：前者在平面内把晶体管做小，后者在垂直（3D 堆叠）与时间（分时复用）维度上提高单位面积的计算产出。坐标与比例为示意。</figcaption>
+        </figure>
+
+        <h2>26.2 τ定律详解</h2>
 
         <p>2026年5月，IEEE International Symposium on Circuits and Systems（ISCAS）在新加坡召开。华为海思CEO何庭波在主旨演讲中正式提出了<strong>τ定律（Temporal Scaling Law）</strong>，引起了半导体界的广泛讨论。</p>
 
@@ -79,6 +115,63 @@
         </ul>
 
         <p>根据华为海思公开的数据，τ定律的目标是在2035年前实现<strong>超过100倍的硬件集成度提升</strong>，其中Geometric scaling贡献约2-3倍，3D stacking贡献约5-10倍，Chiplet贡献约3-5倍，LogicFolding贡献约3-4倍。更重要的是，华为声称已经用381颗芯片设计验证了τ定律的可预测性——时间缩微的倍增系数可以用一个量化的数学模型来描述，就像当年Moore's Law的指数曲线一样。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-pillar-title fig-pillar-desc" viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pillar-title">τ 定律的三大技术支柱与倍增贡献</title>
+                <desc id="fig-pillar-desc">几何缩微、3D 堆叠、Chiplet 与 LogicFolding 各自贡献不同倍数，叠乘得到约百倍集成度提升。</desc>
+                <rect width="680" height="190" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">四个乘数叠乘，指向 2035 年约 100 倍的目标</text>
+                <g stroke-width="2">
+                    <rect x="30" y="50" width="140" height="60" rx="8" fill="#d9ecff" stroke="#6aa9e0"/>
+                    <rect x="184" y="50" width="140" height="60" rx="8" fill="#cfe9d4" stroke="#5a9e6b"/>
+                    <rect x="338" y="50" width="140" height="60" rx="8" fill="#e7dcff" stroke="#8a6ee0"/>
+                    <rect x="492" y="50" width="158" height="60" rx="8" fill="#fdf2df" stroke="#d9a441"/>
+                </g>
+                <g fill="#1e293b" text-anchor="middle">
+                    <text x="100" y="76" font-size="11">几何缩微</text><text x="100" y="96" font-size="12">约 2-3×</text>
+                    <text x="254" y="76" font-size="11">3D 堆叠</text><text x="254" y="96" font-size="12">约 5-10×</text>
+                    <text x="408" y="76" font-size="11">Chiplet</text><text x="408" y="96" font-size="12">约 3-5×</text>
+                    <text x="571" y="76" font-size="11">LogicFolding</text><text x="571" y="96" font-size="12">约 3-4×</text>
+                </g>
+                <text x="340" y="140" font-size="12" text-anchor="middle" fill="#475569">2-3 × 5-10 × 3-5 × 3-4 → 量级上可达 ~100×</text>
+                <text x="340" y="166" font-size="11" text-anchor="middle" fill="#475569">倍数区间源自华为海思公开数据，仅作趋势示意，非严格推算</text>
+            </svg>
+            <figcaption>τ 定律的三大支柱及其倍增贡献：几何缩微、3D 堆叠、Chiplet 与 LogicFolding 的倍数叠乘，在量级上指向 2035 年约百倍的集成度目标。各倍数区间引自华为海思公开数据，为趋势示意。</figcaption>
+        </figure>
+
+        <p>把上述四个乘数记作 G<sub>geom</sub>、G<sub>3D</sub>、G<sub>chiplet</sub>、G<sub>fold</sub>，则总的集成度提升可以写成它们的连乘：</p>
+        <div class="math-equation" role="group" aria-label="τ 定律倍增模型">
+            <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="τ 定律倍增公式，可横向滚动">
+                <math display="block" aria-label="总倍增因子 G 等于几何缩微、3D 堆叠、Chiplet 与 LogicFolding 四个倍数的乘积">
+                    <mrow><mi>G</mi><mo>=</mo><msub><mi>G</mi><mtext>geom</mtext></msub><mo>·</mo><msub><mi>G</mi><mtext>3D</mtext></msub><mo>·</mo><msub><mi>G</mi><mtext>chiplet</mtext></msub><mo>·</mo><msub><mi>G</mi><mtext>fold</mtext></msub></mrow>
+                </math>
+            </div>
+        </div>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：τ 定律倍增估算</strong>（输入为教学示意值）</p>
+            <label>几何缩微：<input type="number" id="tau-geom" value="2.5" min="1" step="0.1" style="width:5rem;"></label>
+            <label style="margin-left:0.8rem;">3D 堆叠：<input type="number" id="tau-3d" value="7" min="1" step="0.1" style="width:5rem;"></label>
+            <label style="margin-left:0.8rem;">Chiplet：<input type="number" id="tau-chip" value="4" min="1" step="0.1" style="width:5rem;"></label>
+            <label style="margin-left:0.8rem;">LogicFolding：<input type="number" id="tau-fold" value="3.5" min="1" step="0.1" style="width:5rem;"></label>
+            <p><button type="button" id="tau-calc">估算总倍数</button> <output id="tau-out" aria-live="polite">总倍增 ≈ —（点击计算）</output></p>
+            <p style="margin-bottom:0;font-size:0.9rem;color:#475569;">G = G<sub>geom</sub>·G<sub>3D</sub>·G<sub>chiplet</sub>·G<sub>fold</sub>。仅用于感受“连乘”的量级，不代表真实性能预测。</p>
+        </div>
+        <script>
+        (function(){
+          var b = document.getElementById('tau-calc');
+          if(!b) return;
+          b.addEventListener('click', function(){
+            var g = parseFloat(document.getElementById('tau-geom').value) || 1;
+            var d = parseFloat(document.getElementById('tau-3d').value) || 1;
+            var c = parseFloat(document.getElementById('tau-chip').value) || 1;
+            var f = parseFloat(document.getElementById('tau-fold').value) || 1;
+            var out = document.getElementById('tau-out');
+            out.textContent = '总倍增 ≈ ' + (g * d * c * f).toFixed(1) + ' ×（几何 ' + g + ' · 3D ' + d + ' · Chiplet ' + c + ' · Fold ' + f + '）';
+          });
+        })();
+        </script>
 
         <p>下表对比了传统摩尔定律缩放和τ定律缩放在各个维度上的差异：</p>
 
@@ -138,7 +231,7 @@
             <strong>需要理性看待：</strong>τ定律的提出来自华为——一家有强大技术实力但也不乏争议的公司。一些批评者认为，τ定律本质上是对已知技术（Chiplet、3DIC、动态可重构）的系统化整合，而非真正的"新定律"。公平地说，即使它只是"已知技术的系统化命名"，这种系统化本身就有价值——它给产业界提供了一个清晰的技术路线图。更关键的是，华为用381颗芯片的实际数据来验证可预测性，这一点是令人信服的。我个人倾向于认为：τ定律更像是一个<strong>产业界的技术宣言</strong>，而非一个严格意义上的物理定律——但无论如何，它准确地抓住了后摩尔时代的核心挑战和方向。
         </div>
 
-        <h3>26.3 LogicFolding技术</h3>
+        <h2>26.3 LogicFolding技术</h2>
 
         <p>在τ定律的三个支柱中，LogicFolding是最少被人讨论、但可能最具颠覆性的一个。让我花点时间展开讲。</p>
 
@@ -154,7 +247,30 @@
 
         <p>看起来很美好，但LogicFolding有几个核心挑战：状态保存的开销、切换延迟、以及可重构硬件的面积开销。如果每次切换需要保存数百KB的状态，切换延迟达到微秒级，那LogicFolding的应用场景就会受限。目前华为海思提出的方案是利用3D堆叠——在计算层下方垂直集成一层专门的SRAM用作状态存储，利用TSV实现高带宽数据传输，从而将切换开销降到纳秒级别。</p>
 
-        <h3>26.4 AI Agent EDA</h3>
+        <figure>
+            <svg role="img" aria-labelledby="fig-fold-title fig-fold-desc" viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-fold-title">LogicFolding 的时间分片复用</title>
+                <desc id="fig-fold-desc">同一块可重构硬件在不同时间片执行不同功能，下方垂直堆叠的 SRAM 用于保存与恢复上下文。</desc>
+                <rect width="680" height="180" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="12" fill="#1e293b">同一块可重构硬件，按时分片切换功能</text>
+                <g stroke="#8a6ee0" stroke-width="2">
+                    <rect x="40" y="52" width="130" height="48" rx="6" fill="#e7dcff"/>
+                    <rect x="180" y="52" width="130" height="48" rx="6" fill="#d9ecff"/>
+                    <rect x="320" y="52" width="130" height="48" rx="6" fill="#e7dcff"/>
+                    <rect x="460" y="52" width="130" height="48" rx="6" fill="#d9ecff"/>
+                </g>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <text x="105" y="80">功能 A</text><text x="245" y="80">功能 B</text><text x="385" y="80">功能 A</text><text x="525" y="80">功能 C</text>
+                </g>
+                <g stroke="#5a9e6b" stroke-width="2"><path d="M170 76 h10"/><path d="M310 76 h10"/><path d="M450 76 h10"/></g>
+                <rect x="40" y="122" width="550" height="34" rx="6" fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2"/>
+                <text x="315" y="143" font-size="11" text-anchor="middle" fill="#1e293b">垂直堆叠的 SRAM：切换时保存/恢复上下文（纳秒级）</text>
+                <text x="620" y="143" font-size="11" text-anchor="middle" fill="#475569">时间 →</text>
+            </svg>
+            <figcaption>LogicFolding 的时间分片复用：同一块粗粒度可重构硬件在不同时间片执行功能 A/B/C，下方通过垂直堆叠的 SRAM 在切换时保存与恢复上下文，以降低切换开销。时间片宽度与切换延迟为示意。</figcaption>
+        </figure>
+
+        <h2>26.4 AI Agent EDA</h2>
 
         <p>与τ定律同样引人注目的另一个趋势是：<strong>AI Agent正在全面渗透EDA工具链</strong>。</p>
 
@@ -197,7 +313,7 @@ apply_to_design(design_db, best_params)</code></pre>
 
         <p>但请注意：目前AI Agent能自主完成的，主要是后端物理设计中的优化问题——即在约束明确的搜索空间中寻找最优参数组合。对于前端架构设计、系统级权衡、创意性设计决策，AI仍然远不能替代人类。最有效的模式是<strong>人机协同</strong>：AI负责探索海量设计空间、快速迭代、自动执行重复任务，人类负责设定目标、判断方向、做关键决策。</p>
 
-        <h3>26.5 生成式AI与芯片设计</h3>
+        <h2>26.5 生成式AI与芯片设计</h2>
 
         <p>除了强化学习驱动的设计优化，生成式AI（尤其是LLM）也在芯片设计领域开辟了新战场。</p>
 
@@ -209,7 +325,7 @@ apply_to_design(design_db, best_params)</code></pre>
 
         <p>至于"prompt-to-GDSII"的梦想——只需要输入一句话描述，AI就自动输出完整的芯片版图——至少在2026年的今天，这还是一个遥远的目标。当前的AI Agent擅长的是<strong>优化</strong>而非<strong>创造</strong>。它们可以在定义良好的约束空间中找到帕累托最优解，但无法完成"从零到一"的架构创新。如果你的prompt是"设计一个优于ARM Cortex-A78的CPU微架构"，当前最好的AI Agent也只能迷茫地看着你。</p>
 
-        <h3>26.6 本章小结</h3>
+        <h2>26.6 本章小结</h2>
 
         <p>这一章我们讨论了集成电路行业在后摩尔时代的两个核心议题：τ定律给出了产业界对"几何微缩之后怎么办"的系统性回答——Chiplet、3DIC、LogicFolding构成了一个立体的技术演进路线图；而AI驱动的EDA工具则正在改变芯片设计师的日常——从RL优化的物理设计到LLM辅助的RTL生成，AI Agent正在从"工具"进化为"协作者"。</p>
 
@@ -222,7 +338,7 @@ apply_to_design(design_db, best_params)</code></pre>
             <a href="index.html">📖 返回目录</a>
             <a href="27.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

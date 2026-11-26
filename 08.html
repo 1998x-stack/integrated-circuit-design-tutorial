@@ -5,12 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
     <title>第8章 RTL设计与编码规范</title>
     <link rel="stylesheet" href="theme.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        img, svg { max-width: 100%; }
+        figure svg { width: 100%; height: auto; display: block; }
+        pre { overflow-x: auto; }
+        .math-scroll { overflow-x: auto; max-width: 100%; }
+        @media (max-width: 720px) { table { display: block; overflow-x: auto; } }
+        .skip-link { position: absolute; left: -9999px; }
+        .skip-link:focus { left: 8px; top: 8px; padding: 0.4rem 0.8rem; background: #fff; border-radius: 8px; z-index: 100; }
+    </style>
 </head>
 <body>
+<a class="skip-link" href="#content">跳转至正文</a>
 <div class="double-border">
 <div class="container">
-    <div class="sidebar">
-        <h3>🔧 课程目录</h3>
+    <nav class="sidebar" aria-label="课程目录">
+        <h2>🔧 课程目录</h2>
         <ul class="chapter-list">
             <li><a href="01.html">第1章 集成电路概述</a></li>
             <li><a href="02.html">第2章 半导体物理基础</a></li>
@@ -41,16 +52,16 @@
             <li><a href="27.html">第27章 RISC-V与开源芯片</a></li>
             <li><a href="28.html">第28章 综合项目：SoC设计实战</a></li>
         </ul>
-    </div>
-    <div class="main-content">
+    </nav>
+    <main id="content" class="main-content">
 
-        <h2>第8章 RTL设计与编码规范</h2>
+        <h1>第8章 RTL设计与编码规范</h1>
 
         <p>大家好，我是你们的讲师。在之前的课程中，我们学习了Verilog HDL的基本语法、芯片制造工艺和设计方法论。但从今天开始，我们将进入一个更加"实战"的阶段——用RTL（Register-Transfer Level）代码真正地"设计"数字电路。</p>
 
         <p>有人可能会问："Verilog不就是写代码吗？和我写C语言有什么不同？"——这个问题问到了关键。软件代码和硬件描述语言之间有一个本质的区别：<strong>你写的每一行Verilog，最终都会变成实实在在的硅片上的逻辑门和连线</strong>。你写一个for循环，在C语言里就是一个循环；在Verilog里，综合工具会把它展开成一大堆并联的组合逻辑。如果你不理解这个映射关系，你写出来的RTL要么综合出一个面积和功耗都不可接受的怪物，要么——更糟——根本不能综合。这一章，我们就来学习怎么写出高质量的、可综合的RTL代码。</p>
 
-        <h3>8.1 可综合与不可综合</h3>
+        <h2>8.1 可综合与不可综合</h2>
 
         <p>在讲编码技巧之前，我们必须先搞清楚一个最基本的问题：<strong>什么样的Verilog代码可以被综合成电路？什么样的不能？</strong></p>
 
@@ -68,11 +79,38 @@
 
         <p>可综合的Verilog子集其实相当小——主要就是<code>always @(posedge clk)</code>描述的时序逻辑、<code>assign</code>和<code>always @(*)</code>描述的组合逻辑、以及模块实例化和generate结构。初学RTL设计时，一个常见的错误就是"用写软件的方式写硬件"，在RTL里写了大量不可综合的代码，到了综合阶段才发现全部要重写。</p>
 
+        <figure>
+            <svg role="img" aria-labelledby="fig-loop-title fig-loop-desc" viewBox="0 0 660 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-loop-title">Verilog 循环的综合映射：顺序语义到并行硬件</title>
+                <desc id="fig-loop-desc">带常数边界的 for 循环在语义上是顺序的，但综合后会被展开为多个并联的加法器。</desc>
+                <rect width="660" height="210" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="26" font-size="13" fill="#1e293b">RTL 里的循环（顺序语义）</text>
+                <rect x="20" y="40" width="270" height="150" rx="12" fill="#eef3ff" stroke="#6aa9e0" stroke-width="2"/>
+                <text x="155" y="82" font-size="14" text-anchor="middle" fill="#1e293b">for (i=0; i&lt;4; i++)</text>
+                <text x="155" y="106" font-size="14" text-anchor="middle" fill="#1e293b">y[i] = a[i] + b[i];</text>
+                <text x="155" y="150" font-size="12" text-anchor="middle" fill="#475569">概念上顺序执行 4 次</text>
+                <path d="M300 115 h40" stroke="#147f80" stroke-width="3" fill="none"/>
+                <path d="M340 109 l12 6 -12 6z" fill="#147f80"/>
+                <text x="430" y="26" font-size="13" fill="#1e293b">综合后（并行硬件）</text>
+                <rect x="360" y="40" width="280" height="150" rx="12" fill="#eafbee" stroke="#5a9e6b" stroke-width="2"/>
+                <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2">
+                    <rect x="382" y="56" width="52" height="30" rx="6"/><rect x="452" y="56" width="52" height="30" rx="6"/>
+                    <rect x="522" y="56" width="52" height="30" rx="6"/><rect x="592" y="56" width="40" height="30" rx="6"/>
+                </g>
+                <g font-size="11" text-anchor="middle" fill="#1e293b">
+                    <text x="408" y="75">+ a0 b0</text><text x="478" y="75">+ a1 b1</text>
+                    <text x="548" y="75">+ a2 b2</text><text x="612" y="75">+ a3 b3</text>
+                </g>
+                <text x="500" y="150" font-size="12" text-anchor="middle" fill="#475569">4 个加法器同时工作</text>
+            </svg>
+            <figcaption>同一个 for 循环：在 RTL 语义上是顺序的，但边界为常数时会被综合为 4 个并联的加法器。这解释了“写软件的方式写硬件”为何会得到意外的面积与功耗。</figcaption>
+        </figure>
+
         <div class="warning">
             <strong>一个常见陷阱：</strong>for循环在Verilog中是可综合的——但前提是循环边界必须是常数（或编译时可确定的参数）。综合工具会把for循环"展开"成并行的硬件。如果你写了一个边界是变量的for循环，综合工具会报错。在写算法类的RTL时，这一点尤其容易踩坑。
         </div>
 
-        <h3>8.2 有限状态机设计</h3>
+        <h2>8.2 有限状态机设计</h2>
 
         <p>有限状态机（FSM）是数字设计中最核心的范式之一。从简单的UART协议解析到复杂的DDR控制器，状态机无处不在。</p>
 
@@ -122,7 +160,65 @@
             </tbody>
         </table>
 
-        <p>工程中约80%的FSM采用Moore模型——因为它的输出是寄存器输出，没有毛刺问题，时序更容易收敛。但如果你需要"输入变化后在同一周期内做出响应"，Mealy模型会更合适。</p>
+        <figure>
+            <svg role="img" aria-labelledby="fig-fsm-title fig-fsm-desc" viewBox="0 0 660 240" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-fsm-title">Moore 与 Mealy 状态机的输出依赖对比</title>
+                <desc id="fig-fsm-desc">Moore 机的输出仅由当前状态决定，Mealy 机的输出由当前状态与输入共同决定。</desc>
+                <rect width="660" height="240" rx="16" fill="#f6fbf7"/>
+                <text x="20" y="24" font-size="13" fill="#1e293b">Moore：输出仅取决于状态</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                        <rect x="20" y="40" width="72" height="34" rx="7"/><rect x="126" y="40" width="92" height="34" rx="7"/>
+                        <rect x="252" y="40" width="104" height="34" rx="7"/><rect x="390" y="40" width="92" height="34" rx="7"/><rect x="516" y="40" width="72" height="34" rx="7"/>
+                    </g>
+                    <text x="56" y="62">输入</text><text x="172" y="62">次态逻辑</text><text x="304" y="62">状态寄存器</text><text x="436" y="62">输出逻辑</text><text x="552" y="62">输出</text>
+                </g>
+                <g stroke="#147f80" stroke-width="2.5" fill="none">
+                    <path d="M92 57 h34"/><path d="M218 57 h34"/><path d="M356 57 h34"/><path d="M482 57 h34"/>
+                    <path d="M304 74 v22 h-108 v-22"/>
+                </g>
+                <text x="250" y="112" font-size="11" fill="#475569">当前状态反馈</text>
+                <line x1="20" y1="128" x2="640" y2="128" stroke="#cfe0d4" stroke-width="2" stroke-dasharray="6 6"/>
+                <text x="20" y="152" font-size="13" fill="#1e293b">Mealy：输出由状态 + 输入共同决定</text>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <g fill="#fde9c8" stroke="#e0a94a" stroke-width="2">
+                        <rect x="20" y="168" width="72" height="34" rx="7"/><rect x="126" y="168" width="92" height="34" rx="7"/>
+                        <rect x="252" y="168" width="104" height="34" rx="7"/><rect x="390" y="168" width="92" height="34" rx="7"/><rect x="516" y="168" width="72" height="34" rx="7"/>
+                    </g>
+                    <text x="56" y="190">输入</text><text x="172" y="190">次态逻辑</text><text x="304" y="190">状态寄存器</text><text x="436" y="190">输出逻辑</text><text x="552" y="190">输出</text>
+                </g>
+                <g stroke="#147f80" stroke-width="2.5" fill="none">
+                    <path d="M92 185 h34"/><path d="M218 185 h34"/><path d="M356 185 h34"/><path d="M482 185 h34"/>
+                    <path d="M56 202 v16 h380 v-16"/>
+                </g>
+                <text x="250" y="232" font-size="11" fill="#475569">输入直接接入输出逻辑（无状态寄存器）</text>
+            </svg>
+            <figcaption>Moore 与 Mealy 的输出依赖：Moore 的输出在时钟沿后稳定、无毛刺；Mealy 的输出可由输入直接驱动，响应更快但有毛刺风险。</figcaption>
+        </figure>
+
+        <div class="interactive" style="margin:1.25rem 0;padding:1rem;border:1px solid #cfe0d4;border-radius:14px;background:#f6fbf7;">
+            <p style="margin-top:0;"><strong>小工具：Moore / Mealy 快速对比</strong></p>
+            <div role="group" aria-label="选择状态机模型" style="display:flex;gap:8px;">
+                <button type="button" class="fsm-btn" data-key="moore">Moore</button>
+                <button type="button" class="fsm-btn" data-key="mealy">Mealy</button>
+            </div>
+            <p id="fsm-out" aria-live="polite" style="margin-bottom:0;">选择模型，查看它的输出时机与适用场景。</p>
+        </div>
+        <script>
+        (function(){
+          var data = {
+            moore: 'Moore：输出仅由当前状态决定，是寄存器输出——无毛刺、时序易收敛，但响应比输入晚一个周期；常用于控制路径与安全关键逻辑。',
+            mealy: 'Mealy：输出由当前状态与输入共同决定（组合输出）——同一周期即可响应，但输入变化会通过组合逻辑传播，存在毛刺风险；常用于高性能数据路径。'
+          };
+          var out = document.getElementById('fsm-out');
+          var btns = document.querySelectorAll('.fsm-btn');
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener('click', function(){
+              out.textContent = data[this.getAttribute('data-key')] || '';
+            });
+          }
+        })();
+        </script>
 
         <h4>状态编码：One-Hot vs Binary</h4>
 
@@ -147,11 +243,48 @@
 
         <p>我个人推荐使用3-always block风格——输出逻辑单独写在一个block里，可以更清晰地控制哪些输出是组合的（Mealy风格）哪些是寄存器的（Moore风格）。对于初学者，2-always block则更容易上手。</p>
 
-        <h3>8.3 流水线设计</h3>
+        <h2>8.3 流水线设计</h2>
 
         <p>流水线（pipeline）是数字设计中提升吞吐率的核心技术。它的基本思想很简单：<strong>把一个大任务拆分成多个小步骤，每个步骤由独立的硬件级完成，数据像工厂流水线一样依次流过各级</strong>。</p>
 
         <p>想象一个加法器链：你需要计算 A + B + C + D。如果不加流水线，你需要一级组合逻辑完成三次加法，关键路径很长，时钟频率受限。如果插入两级流水线（第一级算A+B和C+D，第二级算两个结果的和），关键路径大大缩短，吞吐率翻倍——代价是延迟增加了两个时钟周期，以及额外的流水线寄存器。</p>
+
+        <figure>
+            <svg role="img" aria-labelledby="fig-pipe-title fig-pipe-desc" viewBox="0 0 660 210" xmlns="http://www.w3.org/2000/svg">
+                <title id="fig-pipe-title">三级流水线的时间图</title>
+                <desc id="fig-pipe-desc">数据 A、B、C 依次进入三级流水线，每个时钟周期各级同时处理不同数据，待填满后每周出一个结果。</desc>
+                <rect width="660" height="210" rx="16" fill="#f6fbf7"/>
+                <g font-size="12" text-anchor="middle" fill="#475569">
+                    <text x="176" y="26">周期 1</text><text x="260" y="26">周期 2</text><text x="344" y="26">周期 3</text>
+                    <text x="428" y="26">周期 4</text><text x="512" y="26">周期 5</text>
+                </g>
+                <g font-size="12" text-anchor="middle" fill="#1e293b">
+                    <text x="70" y="62" text-anchor="middle">Stage 1</text>
+                    <text x="70" y="112" text-anchor="middle">Stage 2</text>
+                    <text x="70" y="162" text-anchor="middle">Stage 3</text>
+                </g>
+                <g stroke="#147f80" stroke-width="1.5" fill="none">
+                    <line x1="136" y1="30" x2="136" y2="182"/><line x1="220" y1="30" x2="220" y2="182"/>
+                    <line x1="304" y1="30" x2="304" y2="182"/><line x1="388" y1="30" x2="388" y2="182"/>
+                    <line x1="472" y1="30" x2="472" y2="182"/><line x1="556" y1="30" x2="556" y2="182"/>
+                </g>
+                <g font-size="13" text-anchor="middle" fill="#1e293b">
+                    <g fill="#d9ecff" stroke="#6aa9e0" stroke-width="2">
+                        <rect x="140" y="40" width="76" height="34" rx="7"/><rect x="224" y="40" width="76" height="34" rx="7"/><rect x="308" y="40" width="76" height="34" rx="7"/>
+                    </g>
+                    <text x="178" y="62">A</text><text x="262" y="62">B</text><text x="346" y="62">C</text>
+                    <g fill="#cfe9d4" stroke="#5a9e6b" stroke-width="2">
+                        <rect x="224" y="90" width="76" height="34" rx="7"/><rect x="308" y="90" width="76" height="34" rx="7"/><rect x="392" y="90" width="76" height="34" rx="7"/>
+                    </g>
+                    <text x="262" y="112">A</text><text x="346" y="112">B</text><text x="430" y="112">C</text>
+                    <g fill="#fde9c8" stroke="#e0a94a" stroke-width="2">
+                        <rect x="308" y="140" width="76" height="34" rx="7"/><rect x="392" y="140" width="76" height="34" rx="7"/><rect x="476" y="140" width="76" height="34" rx="7"/>
+                    </g>
+                    <text x="346" y="162">A</text><text x="430" y="162">B</text><text x="514" y="162">C</text>
+                </g>
+            </svg>
+            <figcaption>三级流水线时间图：填充（fill）阶段吞吐未满，稳态下每个周期各级同时工作、每周出一个结果。图示为教学示意。</figcaption>
+        </figure>
 
         <pre><code>// 无流水线的4输入加法器
 module adder_4input (
@@ -196,7 +329,7 @@ endmodule</code></pre>
             <strong>关键原则：</strong>流水线设计的关键是使每一级的延迟尽可能平衡——如果一级延迟占了整个关键路径的70%，其他级只占10%，那你加了五级流水线也没用，性能受限于最慢的那一级。在划分流水线阶段时，一定要做详细的延迟预算。
         </div>
 
-        <h3>8.4 数据通路与控制通路</h3>
+        <h2>8.4 数据通路与控制通路</h2>
 
         <p>任何一个数字系统都可以分解为两个部分：<strong>数据通路（Datapath）</strong>和<strong>控制通路（Control Path）</strong>。</p>
 
@@ -211,7 +344,7 @@ endmodule</code></pre>
 
         <p>在RTL编码实践中，数据通路和控制通路的分离是一个重要的架构原则。把它们混在一起写出来的代码，通常会变成一团"意大利面条"——既难读、难验证、也难综合。一个好的实践方法是：数据通路用结构化的方式（模块实例化、连线赋值）描述，控制通路用状态机描述，两个部分在顶层模块中通过清晰的接口连接。</p>
 
-        <h3>8.5 代码规范与复用</h3>
+        <h2>8.5 代码规范与复用</h2>
 
         <p>在工业级芯片设计中，RTL代码的规范性和可复用性与功能正确性同等重要。一颗百万门级芯片由数十名工程师协作完成，如果没有统一的编码规范，集成的痛苦程度会呈指数上升。</p>
 
@@ -292,14 +425,14 @@ endmodule</code></pre>
 
         <p>另外，工业界常用<strong>SpyGlass CDC</strong>工具做CDC验证。如果你设计的芯片有多个时钟域（现代SoC通常有10-30个异步时钟域），这一步绝对不能跳过。</p>
 
-        <p>好了，RTL编码的知识到这里。下一章，我们将学习<RTL到门级网表的魔法转换——<strong>逻辑综合</strong>。你会看到你的Verilog代码是如何被综合工具"吃进去"，然后吐出门级网表的。敬请期待。</p>
+        <p>好了，RTL编码的知识到这里。下一章，我们将学习——RTL到门级网表的魔法转换<strong>逻辑综合</strong>。你会看到你的Verilog代码是如何被综合工具"吃进去"，然后吐出门级网表的。敬请期待。</p>
 
         <div class="footer-nav">
             <a href="07.html">← 上一章</a>
             <a href="index.html">📖 返回目录</a>
             <a href="09.html">下一章 →</a>
         </div>
-    </div>
+    </main>
 </div>
 </div>
 </body>

@@ -204,6 +204,25 @@
                 </math>
             </div>
             <p>随机读延迟则是各时序参数之和：<math class="math-inline" aria-label="T 等于 (t_RCD 加 t_CL) 乘 t_CK"><mrow><mi>T</mi><mo>=</mo><mo>(</mo><msub><mi>t</mi><mrow><mi>R</mi><mi>C</mi><mi>D</mi></mrow></msub><mo>+</mo><msub><mi>t</mi><mrow><mi>C</mi><mi>L</mi></mrow></msub><mo>)</mo><mo>·</mo><msub><mi>t</mi><mrow><mi>C</mi><mi>K</mi></mrow></msub></mrow></math>。这两个公式与上方代码块中的数值例子一一对应：带宽看峰值，延迟看时序参数。</p>
+            <div class="tip" role="group" aria-label="DDR 带宽估算器">
+                <p>动手试试：以 x64 通道（<strong>教学示意</strong>取位宽 W = 64 bit）为例，切换数据率，按 BW = DR·W/8 看峰值带宽如何线性增加。</p>
+                <p>数据率：<output for="bw-btns" id="bw-dr">6400 MT/s</output> · 峰值带宽：<output for="bw-btns" id="bw-gbs">51.2 GB/s</output></p>
+                <p id="bw-btns"><button type="button" data-dr="3200">3200 MT/s</button> <button type="button" data-dr="4800">4800 MT/s</button> <button type="button" data-dr="6400">6400 MT/s</button> <button type="button" data-dr="8400">8400 MT/s</button></p>
+            </div>
+            <script>
+            (function () {
+                var width = 64;
+                var drout = document.getElementById('bw-dr');
+                var bout = document.getElementById('bw-gbs');
+                document.querySelectorAll('#bw-btns button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var dr = parseFloat(btn.getAttribute('data-dr'));
+                        drout.textContent = dr.toFixed(0) + ' MT/s';
+                        bout.textContent = (dr * width / 8 / 1000).toFixed(1) + ' GB/s';
+                    });
+                });
+            })();
+            </script>
         </div>
 
         <h3>DRAM控制器设计</h3>

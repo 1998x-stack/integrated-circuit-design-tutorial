@@ -259,6 +259,25 @@
                     <mrow><mtext>GBW</mtext><mo>=</mo><mfrac><msub><mi>g</mi><mi>m</mi></msub><mrow><mn>2</mn><mi>π</mi><msub><mi>C</mi><mi>L</mi></msub></mrow></mfrac></mrow>
                 </math>
             </div>
+            <div class="tip" role="group" aria-label="GBW 估算器">
+                <p>动手试试：固定负载电容（<strong>教学示意</strong>取 C<sub>L</sub> = 1 pF），切换跨导 g<sub>m</sub>，看 GBW = g<sub>m</sub>/(2πC<sub>L</sub>) 随 g<sub>m</sub> 线性增大。</p>
+                <p>跨导 g<sub>m</sub>：<output for="gbw-btns" id="gbw-gm">2 mS</output> · GBW：<output for="gbw-btns" id="gbw-val">318 MHz</output></p>
+                <p id="gbw-btns"><button type="button" data-gm="1">1 mS</button> <button type="button" data-gm="2">2 mS</button> <button type="button" data-gm="5">5 mS</button></p>
+            </div>
+            <script>
+            (function () {
+                var cl = 1e-12;
+                var gout = document.getElementById('gbw-gm');
+                var wout = document.getElementById('gbw-val');
+                document.querySelectorAll('#gbw-btns button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var gm = parseFloat(btn.getAttribute('data-gm')) * 1e-3;
+                        gout.textContent = btn.getAttribute('data-gm') + ' mS';
+                        wout.textContent = Math.round(gm / (2 * Math.PI * cl) / 1e6) + ' MHz';
+                    });
+                });
+            })();
+            </script>
         </div>
 
         <p>而米勒效应会把跨接在输入输出间的 C<sub>gd</sub> 折算到输入端，等效电容变为：</p>

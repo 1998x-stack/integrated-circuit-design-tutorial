@@ -115,6 +115,28 @@
 
         <p>如果这个不等式不满足，数据就没能在时钟沿之前准备好——setup violation。</p>
 
+        <div class="tip" role="group" aria-label="Setup 时序估算器">
+            <p>动手试试：把上式右侧四项视为这条路径固定的开销（此处<strong>教学示意</strong>地取 Tcq + Tcomb + Tsetup + Tskew = 0.90 ns），切换时钟周期，观察 setup 是否满足。当 Tclk 一旦小于这条路径的开销，数据就来不及稳定，出现 setup violation。</p>
+            <p>时钟周期 Tclk：<output for="su-btns" id="su-t">2.00 ns</output> · 路径开销：0.90 ns · 最高频率：<output for="su-btns" id="su-f">1.11 GHz</output> · Setup：<output for="su-btns" id="su-s">满足</output></p>
+            <p id="su-btns"><button type="button" data-t="0.70">0.70 ns</button> <button type="button" data-t="0.90">0.90 ns</button> <button type="button" data-t="1.20">1.20 ns</button> <button type="button" data-t="2.00">2.00 ns</button></p>
+        </div>
+        <script>
+        (function () {
+            var path = 0.90;
+            var tout = document.getElementById('su-t');
+            var fout = document.getElementById('su-f');
+            var sout = document.getElementById('su-s');
+            document.querySelectorAll('#su-btns button').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var t = parseFloat(btn.getAttribute('data-t'));
+                    tout.textContent = t.toFixed(2) + ' ns';
+                    fout.textContent = (1000 / path).toFixed(2) + ' GHz';
+                    sout.textContent = t >= path ? '满足' : '违例';
+                });
+            });
+        })();
+        </script>
+
         <p><strong>Hold检查</strong>——确保数据在时钟沿之后保持足够长的时间不变：</p>
         <div class="math-equation" role="group" aria-label="Hold 检查不等式">
             <div class="math-scroll" data-math-scroll tabindex="0" role="region" aria-label="Hold 检查不等式，可横向滚动">

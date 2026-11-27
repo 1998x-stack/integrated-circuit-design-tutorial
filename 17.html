@@ -119,6 +119,25 @@
             </div>
         </div>
 
+        <div class="tip" role="group" aria-label="ENOB 估算器">
+            <p>动手试试：给定若干实测 SNR（默认 70 dB），按上式换算出有效位数 ENOB = (SNR − 1.76) / 6.02。注意 SNR 每下降约 6.02 dB，ENOB 就少一位。</p>
+            <p>实测 SNR：<output for="eno-btns" id="eno-snr">70 dB</output> · ENOB：<output for="eno-btns" id="eno-bits">11.3 bit</output></p>
+            <p id="eno-btns"><button type="button" data-snr="50">50 dB</button> <button type="button" data-snr="62">62 dB</button> <button type="button" data-snr="70">70 dB</button> <button type="button" data-snr="98">98 dB</button></p>
+        </div>
+        <script>
+        (function () {
+            var sout = document.getElementById('eno-snr');
+            var bout = document.getElementById('eno-bits');
+            document.querySelectorAll('#eno-btns button').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var snr = parseFloat(btn.getAttribute('data-snr'));
+                    sout.textContent = snr.toFixed(0) + ' dB';
+                    bout.textContent = ((snr - 1.76) / 6.02).toFixed(1) + ' bit';
+                });
+            });
+        })();
+        </script>
+
         <h2>17.2 常见ADC架构</h2>
 
         <p>不同的应用对ADC的要求天差地别——有的需要极快的速度（如RF接收机），有的需要极高的精度（如高精度测量仪器），有的需要极低的功耗（如IoT传感器节点）。因此，业界发展出了多种ADC架构，每种都有其独特的权衡。</p>

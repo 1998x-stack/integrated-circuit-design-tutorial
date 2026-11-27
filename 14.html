@@ -119,6 +119,28 @@
                     <mrow><msub><mi>V</mi><mtext>local</mtext></msub><mo>=</mo><msub><mi>V</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mo>−</mo><mi>I</mi><mo>·</mo><mi>R</mi></mrow>
                 </math>
             </div>
+            <div class="tip" role="group" aria-label="IR drop 估算器">
+                <p>动手试试：固定供电与网格电阻（<strong>教学示意</strong>取 V<sub>DD</sub> = 0.9 V、R = 0.3 Ω），切换局部电流，看压降 I·R 占 V<sub>DD</sub> 的比例。若超过 3–5% 预算，就要加宽电源网格或增加 decap。</p>
+                <p>局部电流 I：<output for="ir-btns" id="ir-i">50 mA</output> · 压降：<output for="ir-btns" id="ir-drop">15.0 mV</output> · 占比：<output for="ir-btns" id="ir-pct">1.7%</output></p>
+                <p id="ir-btns"><button type="button" data-i="20">20 mA</button> <button type="button" data-i="50">50 mA</button> <button type="button" data-i="100">100 mA</button></p>
+            </div>
+            <script>
+            (function () {
+                var vdd = 0.9, res = 0.3;
+                var iout = document.getElementById('ir-i');
+                var dout = document.getElementById('ir-drop');
+                var pout = document.getElementById('ir-pct');
+                document.querySelectorAll('#ir-btns button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var i = parseFloat(btn.getAttribute('data-i')) * 1e-3;
+                        var drop = i * res;
+                        iout.textContent = btn.getAttribute('data-i') + ' mA';
+                        dout.textContent = (drop * 1000).toFixed(1) + ' mV';
+                        pout.textContent = (drop / vdd * 100).toFixed(1) + '%';
+                    });
+                });
+            })();
+            </script>
         </div>
 
         <p>典型的电源网络结构：</p>

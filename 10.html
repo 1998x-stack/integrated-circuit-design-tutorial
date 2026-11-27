@@ -130,7 +130,7 @@
                 btn.addEventListener('click', function () {
                     var t = parseFloat(btn.getAttribute('data-t'));
                     tout.textContent = t.toFixed(2) + ' ns';
-                    fout.textContent = (1000 / path).toFixed(2) + ' GHz';
+                    fout.textContent = (1 / path).toFixed(2) + ' GHz';
                     sout.textContent = t >= path ? '满足' : '违例';
                 });
             });

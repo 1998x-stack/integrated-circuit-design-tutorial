@@ -87,6 +87,25 @@
                     <mrow><mtext>SR</mtext><mo>=</mo><mfrac><msub><mi>I</mi><mtext>SS</mtext></msub><msub><mi>C</mi><mi>c</mi></msub></mfrac></mrow>
                 </math>
             </div>
+            <div class="tip" role="group" aria-label="压摆率估算器">
+                <p>动手试试：固定补偿电容（<strong>教学示意</strong>取 C<sub>c</sub> = 2 pF），切换尾电流 I<sub>SS</sub>，看压摆率 SR = I<sub>SS</sub>/C<sub>c</sub> 如何随尾电流线性变化。同时增大 SR 会抬高功耗，这正是“速度换功耗”的权衡。</p>
+                <p>尾电流 I<sub>SS</sub>：<output for="sr-btns" id="sr-iss">200 µA</output> · 压摆率 SR：<output for="sr-btns" id="sr-val">100 V/µs</output></p>
+                <p id="sr-btns"><button type="button" data-iss="100">100 µA</button> <button type="button" data-iss="200">200 µA</button> <button type="button" data-iss="400">400 µA</button></p>
+            </div>
+            <script>
+            (function () {
+                var cc = 2e-12;
+                var iout = document.getElementById('sr-iss');
+                var sout = document.getElementById('sr-val');
+                document.querySelectorAll('#sr-btns button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var iss = parseFloat(btn.getAttribute('data-iss')) * 1e-6;
+                        iout.textContent = btn.getAttribute('data-iss') + ' µA';
+                        sout.textContent = Math.round(iss / cc / 1e6) + ' V/µs';
+                    });
+                });
+            })();
+            </script>
         </div>
 
         <p><strong>共模抑制比（CMRR）</strong>——差模增益与共模增益之比（以dB表示）。CMRR衡量运放抑制输入端共模信号（如电源噪声、地弹）的能力。在设计差分信号链时，高CMRR至关重要。</p>

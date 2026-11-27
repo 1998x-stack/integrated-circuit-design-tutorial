@@ -327,6 +327,28 @@ set_multicycle_path 2 -setup \
                     <mrow><mtext>Slack</mtext><mo>=</mo><msub><mi>T</mi><mrow><mi>r</mi><mi>e</mi><mi>q</mi></mrow></msub><mo>−</mo><msub><mi>T</mi><mrow><mi>a</mi><mi>r</mi><mi>r</mi></mrow></msub></mrow>
                 </math>
             </div>
+            <div class="tip" role="group" aria-label="Slack 估算器">
+                <p>动手试试：固定要求时间（<strong>教学示意</strong>取 T<sub>req</sub> = 2.00 ns），切换数据到达时间 T<sub>arr</sub>，看 slack = T<sub>req</sub> − T<sub>arr</sub> 何时变负。slack 为负即为时序违例，就是我们说的 WNS。</p>
+                <p>数据到达时间 T<sub>arr</sub>：<output for="slack-btns" id="slack-arr">1.40 ns</output> · Slack：<output for="slack-btns" id="slack-val">+0.60 ns</output> · 结论：<output for="slack-btns" id="slack-res">满足（MET）</output></p>
+                <p id="slack-btns"><button type="button" data-arr="1.40">1.40 ns</button> <button type="button" data-arr="2.00">2.00 ns</button> <button type="button" data-arr="2.20">2.20 ns</button></p>
+            </div>
+            <script>
+            (function () {
+                var treq = 2.00;
+                var aout = document.getElementById('slack-arr');
+                var vout = document.getElementById('slack-val');
+                var rout = document.getElementById('slack-res');
+                document.querySelectorAll('#slack-btns button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var arr = parseFloat(btn.getAttribute('data-arr'));
+                        var slack = treq - arr;
+                        aout.textContent = arr.toFixed(2) + ' ns';
+                        vout.textContent = (slack >= 0 ? '+' : '') + slack.toFixed(2) + ' ns';
+                        rout.textContent = slack < 0 ? '违例（VIOLATED）' : '满足（MET）';
+                    });
+                });
+            })();
+            </script>
         </div>
 
         <ul>

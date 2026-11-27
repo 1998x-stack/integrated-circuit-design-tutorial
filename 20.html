@@ -133,6 +133,29 @@
             </div>
         </div>
 
+        <div class="tip" role="group" aria-label="Mesh 直径与包延迟估算器">
+            <p>动手试试：固定单跳延迟（<strong>教学示意</strong>取 t<sub>hop</sub> = 1.5 ns），切换 k×k 网格规模。直径按 D = 2(k−1) 增长，最坏情况下包要穿过整条直径，故 t<sub>pkt</sub> = D · t<sub>hop</sub>。</p>
+            <p>网格 k×k：<output for="mesh-btns" id="mesh-k">8×8</output> · 直径：<output for="mesh-btns" id="mesh-d">14 hop</output> · 最坏包延迟：<output for="mesh-btns" id="mesh-t">21.0 ns</output></p>
+            <p id="mesh-btns"><button type="button" data-k="4">4×4</button> <button type="button" data-k="8">8×8</button> <button type="button" data-k="16">16×16</button></p>
+        </div>
+        <script>
+        (function () {
+            var thop = 1.5;
+            var kout = document.getElementById('mesh-k');
+            var dout = document.getElementById('mesh-d');
+            var tout = document.getElementById('mesh-t');
+            document.querySelectorAll('#mesh-btns button').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var k = parseFloat(btn.getAttribute('data-k'));
+                    var d = 2 * (k - 1);
+                    kout.textContent = k + '×' + k;
+                    dout.textContent = d + ' hop';
+                    tout.textContent = (d * thop).toFixed(1) + ' ns';
+                });
+            });
+        })();
+        </script>
+
         <h2>20.3 路由与流控</h2>
 
         <p>有了拓扑，下一个问题就是：数据包在网络中怎么走？这就是路由算法和流量控制的工作。</p>

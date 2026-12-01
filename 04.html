@@ -336,8 +336,8 @@ endmodule</code></pre>
         <ul>
             <li><strong>晶体管尺寸</strong>：增大W/L减小导通电阻，但增加栅电容（增大前级的负载）。</li>
             <li><strong>供电电压V<sub>DD</sub></strong>：降低V<sub>DD</sub>增加延迟（因为驱动电流减小），但功耗以V<sup>2</sup>关系降低——这就是动态电压频率调整（DVFS）的基本原理。</li>
-            <li><strong>温度</strong>：温度升高，迁移率下降，延迟增大——典型芯片在高温下比低温下慢20-30%。</li>
-            <li><strong>工艺角</strong>：SS（Slow-Slow）工艺角下，延迟比TT（Typical-Typical）大30-50%。</li>
+            <li><strong>温度</strong>：温度升高，迁移率下降、阈值电压下降，两者竞争的结果通常是延迟增大。具体慢多少取决于工艺节点与电压，必须查工艺库的温度曲线与签核条件；这里不给出跨工艺通用的百分比。</li>
+            <li><strong>工艺角</strong>：SS（Slow-Slow）工艺角与TT（Typical-Typical）之间的延迟差同样由工艺库定义，签核时以库中标注的 derate/角落延迟为准。</li>
         </ul>
 
         <h3>功耗组成</h3>
@@ -346,7 +346,7 @@ endmodule</code></pre>
 
         <ul>
             <li><strong>动态功耗 P<sub>dyn</sub></strong> = α · C<sub>L</sub> · V<sub>DD</sub>² · f —— 这是CMOS功耗的主要来源。α是翻转活动因子（activity factor，平均每个时钟周期翻转的概率），C<sub>L</sub>是负载电容，f是时钟频率。从这个公式可以看出，降低电压带来的功耗收益是"平方级"的，这也是为什么低功耗设计的第一选择永远是降低供电电压。</li>
-            <li><strong>短路功耗 P<sub>sc</sub></strong>：在输入翻转过程中，PMOS和NMOS会短暂同时导通，形成从V<sub>DD</sub>到GND的瞬间短路电流。通常占总功耗的10-20%。</li>
+            <li><strong>短路功耗 P<sub>sc</sub></strong>：在输入翻转过程中，PMOS和NMOS会短暂同时导通，形成从V<sub>DD</sub>到GND的瞬间短路电流。它的大小取决于输入边沿速度、V<sub>DD</sub>与V<sub>TH</sub>的比例，需要按具体工艺和单元库估算（本页不给通用百分比）。</li>
             <li><strong>静态功耗 P<sub>static</sub></strong> = I<sub>leak</sub> · V<sub>DD</sub> —— 由亚阈值漏电、栅漏电等组成。在先进工艺（7nm以下），静态功耗占总功耗的比例显著上升，甚至可能在待机状态下超过动态功耗。</li>
         </ul>
 

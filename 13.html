@@ -268,7 +268,7 @@ end</code></pre>
         </ul>
 
         <div class="warning">
-            <strong>真实的"烧板"故事：</strong>某团队在做一颗28nm IoT芯片时，设计了一个power gating域。在仿真中，所有断电和唤醒时序都通过了验证。但当芯片第一次上电测试时——刚进入唤醒模式的瞬间——听到了"啪"的一声，测试板的一块区域冒烟了。调查发现：power switch的size设计得太小了——为了节省面积，设计师用了最小尺寸的PMOS做header switch。唤醒时，模块内的数十万寄存器和组合逻辑节点同时充电，浪涌电流远超过sleep transistor能承受的限值，导致晶体管瞬间烧毁。修复方案是把sleep transistor的尺寸增大3倍——代价是面积增加了约5%。从这以后，该团队的设计规范中增加了一条：<strong>sleep transistor的总宽度必须根据inrush current仿真结果来确定，不能凭经验猜测</strong>。
+            <strong>一个设想的 power gating 情景（教学示意，非真实项目记录）：</strong>设想一颗芯片设计了一个 power gating 域：仿真中所有断电和唤醒时序都通过了验证，但第一次上电测试时，刚进入唤醒模式的瞬间就出了问题。原因通常是 power switch 的尺寸选得太小——为了省面积用了最小尺寸的 PMOS header switch，而唤醒时模块内的数十万寄存器和组合逻辑节点同时充电，浪涌电流（inrush current）远超 sleep transistor 能承受的限值。修复办法是按 inrush 仿真结果把 sleep transistor 加宽。由此得到的规范是：<strong>sleep transistor 的总宽度必须根据 inrush current 仿真结果来确定，不能凭经验猜测</strong>。
         </div>
 
         <h2>13.4 多电压域与DVFS</h2>

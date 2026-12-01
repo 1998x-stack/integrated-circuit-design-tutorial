@@ -317,7 +317,7 @@ apply_to_design(design_db, best_params)</code></pre>
 
         <p>除了强化学习驱动的设计优化，生成式AI（尤其是LLM）也在芯片设计领域开辟了新战场。</p>
 
-        <p><strong>LLM-driven RTL生成</strong>：2024-2025年间，多家公司和研究机构发布了针对硬件描述语言微调的大语言模型。例如，Google Research的RTLCoder、以及基于Llama微调的VerilogGen。这些模型可以根据自然语言描述生成Verilog/SystemVerilog代码。一个真实的测试案例：输入"一个支持AXI4-Lite接口的32位GPIO模块"，微调后的模型可以在一次生成中输出功能完整的RTL代码，综合后的面积和时序与手工编写的代码相当。当然，对于复杂模块（如cache控制器、流水线CPU），当前模型生成的代码还存在较多的功能bug，需要人工修改。</p>
+        <p><strong>LLM-driven RTL生成</strong>：2024-2025年间，多家公司和研究机构发布了针对硬件描述语言微调的大语言模型。例如，Google Research的RTLCoder、以及基于Llama微调的VerilogGen。这些模型可以根据自然语言描述生成Verilog/SystemVerilog代码。一个常见的演示场景（教学示意，非本文实测）：给模型输入"一个支持AXI4-Lite接口的32位GPIO模块"这样的描述，微调后的模型通常能一次生成功能基本可用的RTL。至于生成代码的面积与时序是否与手工代码相当，取决于模型版本、提示与综合约束，本章不引用具体对比数字（本仓未做该实验）。当然，对于复杂模块（如cache控制器、流水线CPU），当前模型生成的代码还存在较多的功能bug，需要人工修改。</p>
 
         <p><strong>自然语言到验证环境</strong>：更接近实际应用的是用LLM生成验证testbench和断言。输入"对这个FIFO模块做满写、空读、同时读写三种场景的功能验证"，LLM可以生成完整的UVM testbench组件和SystemVerilog断言（SVA）。这个场景下，用户仍然需要review生成的代码，但编写效率可以提升2-3倍。</p>
 

@@ -282,7 +282,7 @@ set_timing_derate -late  1.1  [get_cells *]  # 数据路径偏慢</code></pre>
         </table>
 
         <div class="warning">
-            <strong>一个真实的硅片失效故事：</strong>我参与的一个16nm芯片项目，在STA阶段使用了1.1/0.9的flat OCV derate。所有setup和hold都通过了，芯片流片后功能测试也通过了。但在量产测试中，大约2%的芯片在低温（-20°C）条件下出现了随机的hold violation——表现为寄存器偶尔捕获到错误数据。最终定位到的原因是：floorplan中一条长时钟走线跨越了芯片上温度和工艺偏差最大的区域，导致clock skew远大于STA模型中的估计。修复方案是增加hold buffer，但芯片已经流片了——只能通过筛选（binning）把不合格的芯片降级到低温不工作的低端市场。这次教训之后，我们的STA流程中加入了location-based OCV分析和更激进的hold margin。
+            <strong>一个典型的 OCV 失效情景（教学示意，非真实项目记录）：</strong>设想一颗先进工艺芯片在 STA 阶段使用了 flat OCV derate（所有路径用同一个 derate 值）。所有 setup 和 hold 都通过了，流片后功能测试也通过了。但在量产测试中，一小部分芯片在低温条件下出现了随机的 hold violation——表现为寄存器偶尔捕获到错误数据。最终定位到的原因是：floorplan 中一条长时钟走线跨越了温度与工艺偏差最大的区域，导致实际 clock skew 远大于 flat OCV 模型中的估计。此时芯片已经流片，修复方案只能是后端的 hold buffer 修补（甚至只能通过筛选 binning 把不合格的芯片降级），并在此后的 STA 流程中加入 location-based OCV（AOCV/POCV）分析和更激进的 hold margin。这正是从 flat derate 转向 location-based derate 的工程动机。
         </div>
 
         <h2>10.5 时序ECO与收敛</h2>

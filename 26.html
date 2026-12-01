@@ -321,7 +321,7 @@ apply_to_design(design_db, best_params)</code></pre>
 
         <p><strong>自然语言到验证环境</strong>：更接近实际应用的是用LLM生成验证testbench和断言。输入"对这个FIFO模块做满写、空读、同时读写三种场景的功能验证"，LLM可以生成完整的UVM testbench组件和SystemVerilog断言（SVA）。这个场景下，用户仍然需要review生成的代码，但编写效率可以提升2-3倍。</p>
 
-        <p><strong>AI辅助Bug Triage</strong>：回归测试中每天产生数十万行仿真日志。AI Agent可以自动分类bug、定位根因模块、甚至推荐修改方案。某一线芯片公司的内部数据显示，引入AI bug triage后，验证工程师的bug定位时间平均缩短了60%。</p>
+        <p><strong>AI辅助Bug Triage</strong>：回归测试中每天产生数十万行仿真日志。AI Agent可以自动分类bug、定位根因模块、甚至推荐修改方案。业界厂商在公开宣传中常给出"bug定位时间显著缩短"之类的收益，但本章没有可核验的原始数据，所以不给具体百分比——可以确定的是，这类工具把"从几十万行日志里找根因"这件重复劳动自动化了，真正的价值在于减少人工筛查日志的时间。</p>
 
         <p>至于"prompt-to-GDSII"的梦想——只需要输入一句话描述，AI就自动输出完整的芯片版图——至少在2026年的今天，这还是一个遥远的目标。当前的AI Agent擅长的是<strong>优化</strong>而非<strong>创造</strong>。它们可以在定义良好的约束空间中找到帕累托最优解，但无法完成"从零到一"的架构创新。如果你的prompt是"设计一个优于ARM Cortex-A78的CPU微架构"，当前最好的AI Agent也只能迷茫地看着你。</p>
 

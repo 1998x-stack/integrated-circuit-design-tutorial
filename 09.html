@@ -234,7 +234,7 @@ set_multicycle_path 2 -setup \
     -from [get_pins slow_mult/pipe_reg*/CK]</code></pre>
 
         <div class="warning">
-            <strong>一次真实的踩坑经历：</strong>在一个项目中，设计师用create_clock定义了一个200MHz时钟，但他忘记指定时钟名——工具自动命名为"clk"。之后他又用create_generated_clock定义了一个频率为100MHz的分频时钟，也忘了命名。结果工具把两个时钟都命名为"clk_1"和"clk_2"（自动递增）。两条异步路径的set_false_path因为时钟名写错，完全没有生效。综合完成后，STA报告在异步路径上有-200ps的setup violation。整个团队花了3天才定位到这个问题——不是RTL有问题，不是工艺有问题，只是因为<strong>时钟没写名字</strong>。从那以后，我团队规定：所有create_clock和create_generated_clock必须显式加-name参数。
+            <strong>一个典型的约束命名踩坑情景（教学示意，非真实项目记录）：</strong>设想工程师用 create_clock 定义了一个时钟，但忘了指定时钟名——工具自动命名为 clk。之后又用 create_generated_clock 定义了一个分频时钟，也忘了命名，工具于是自动生成 clk_1、clk_2 之类的名字。两条异步路径的 set_false_path 因为引用的是手写的时钟名（而不是工具的实际命名），完全没有生效。STA 报告于是在异步路径上报出严重违例——不是 RTL 有问题，不是工艺有问题，只是因为<strong>时钟没写名字</strong>。所以工程规范里应当规定：所有 create_clock 和 create_generated_clock 必须显式加 -name 参数，并在约束脚本里统一引用同一套名字。
         </div>
 
         <h2>9.3 时序路径分析</h2>
